@@ -88,7 +88,7 @@
   <h3>Business in one line</h3>
   <p>Tk 2 a day on the parent's Banglalink line, paid in practice by children who already top up that line from Dhaka or abroad. It gives Banglalink a reason to keep the parent's SIM active and its balance topped up.</p>
   <h3>What exists today</h3>
-  <p>A working product on four Applink APIs: USSD, SMS, OTP and Subscription. It includes web sign-up, a live family dashboard, the escalation engine and unit tests. Every request is checked against Applink's validating mock, and production approval is in progress.</p>
+  <p>A working product on four Applink APIs: USSD, SMS, OTP and Subscription. It includes web sign-up, a live family dashboard, the escalation engine, and unit and end-to-end tests that run on every push. Every request passes Applink's validating mock. The next step is Applink's production approval.</p>
   <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P2 · Executive summary</span></footer>
 </section>
 
@@ -109,9 +109,9 @@
   </table>
   <h3>The scale</h3>
   <ul>
-    <li>About one in five older people in Bangladesh live alone, many because their children have migrated.<span class="src"> (The Financial Express, "Behind closed doors of our lonely elderly")</span></li>
-    <li>Around 46% of people still use feature phones.<span class="src"> (The Daily Star)</span></li>
-    <li>Banglalink serves about 38 million subscribers, roughly one in five mobile connections in the country.<span class="src"> (BSS)</span></li>
+    <li>In a national survey of 1,032 Bangladeshis aged 60+, more than half (51.5%) were lonely. Those living alone had 2.6 times the odds.<span class="src"> (Mistry et al., Scientific Reports, 2022)</span></li>
+    <li>46% of Bangladeshis still use feature or button phones.<span class="src"> (ICT Division Secretary, reported by bdnews24, November 2025)</span></li>
+    <li>Banglalink serves about 38 million subscribers, roughly one in five mobile connections in the country.<span class="src"> (BTRC subscriber data, 2026)</span></li>
   </ul>
   <p>The gap: no one notices when an older person living alone has a quiet, silent morning. And the channel that reaches everyone, USSD and SMS on a basic phone, is not being used to watch for it.</p>
   <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P3 · Problem statement</span></footer>
@@ -124,7 +124,7 @@
   <div style="margin-bottom:6mm">
     <div class="edge" style="margin-bottom:5mm"><b>Pressed 1.</b> The dashboard turns green and says "Rokeya Begum is fine today." Nothing else happens. The family has peace of mind without making a call.</div>
     <div class="edge alert" style="margin-bottom:5mm"><b>Pressed 2, 3 or 9.</b> The first caregiver gets an SMS within seconds, e.g. <i>"Bhalo Achi ALERT: Rokeya Begum pressed Shorir kharap (unwell). Please check on them. Reply BA OK 4384"</i>.</div>
-    <div class="edge wait"><b>No answer.</b> After a grace period (2 hours by default), the first caregiver gets an SMS. If they do not reply within 30 minutes, the next one does. The dashboard tells the child to call.</div>
+    <div class="edge wait"><b>No answer.</b> After a grace period (2 hours by default), the first caregiver gets an SMS. If they do not reply within 30 minutes, the next one does. If Applink reports the SMS undeliverable (phone off), the next one is asked at once. The dashboard tells the child to call.</div>
   </div>
   <h3>Who does what</h3>
   <table>
@@ -153,20 +153,19 @@
     <tr><td><code>logic.ts</code></td><td>Pure check-in rules: menu text, SMS command parser, the escalation state machine (waiting → ok / alert → resolved / unreached). Unit-tested with <code>node --test</code>.</td></tr>
     <tr><td><code>service.ts</code></td><td>Enrolment (OTP), daily check-in, escalation sweep, and the handlers for the SMS, USSD and subscription callbacks.</td></tr>
     <tr><td><code>applink.ts</code></td><td>One <code>post()</code> helper that adds credentials and treats any status other than <code>S1000</code> as failure, plus a wrapper per service. Every value is sent as a string, and addresses are normalised to <code>tel:</code>.</td></tr>
-    <tr><td><code>server.ts</code></td><td>HTTP routes. Callbacks are acknowledged immediately and processed afterwards. Bodies are shape-checked and the <code>applicationId</code> verified, and repeated <code>requestId</code>s are ignored.</td></tr>
+    <tr><td><code>server.ts</code></td><td>HTTP routes. Callbacks get <code>S1000</code> at once and are processed afterwards. Forged, malformed and repeated payloads are acknowledged and ignored.</td></tr>
     <tr><td><code>db.ts</code></td><td>SQLite schema: parents, caregivers, check-ins, events. A 2-second sweep reads deadlines from the database, so a restart never loses an escalation in progress.</td></tr>
   </table>
   <h3>Reliability and security</h3>
   <ul>
-    <li>Credentials only in environment variables, never in code or logs. Plain HTTP is refused to anything except a local mock.</li>
-    <li>The subscriber notification carries our API password, so its body is never logged.</li>
+    <li>Credentials only in environment variables, never in code or logs (the subscriber notification, which carries our password, is never logged). Plain HTTP is refused except to a local mock.</li>
     <li>Subscriber IDs are stored exactly as Applink returns them, so number masking does not break anything. Phone numbers are masked on the dashboard.</li>
-    <li>OTP sign-up is rate-limited per number, allows at most 3 tries and expires after 5 minutes.</li>
+    <li>Callbacks must come from Applink's IPs and carry our <code>applicationId</code> (and password, on subscriber notifications). <code>tel:all</code> can never be sent to.</li>
+    <li>OTP sign-up is limited per number and per network, allows 3 tries and expires after 5 minutes. Family codes stop answering after 5 wrong guesses.</li>
     <li>If the parent stops the service, any open alert closes and no further messages go out.</li>
-    <li>Production timings: 2 h grace, then 30 min per caregiver. The demo uses 20 s and 15 s.</li>
   </ul>
   <h3>Testing</h3>
-  <p>Unit tests cover the rules. End-to-end, a demo page plays the Applink side with three simulated handsets, posting real callback payloads to our routes. Every outbound request is validated by Applink's official mock, and all of them pass.</p>
+  <p>Unit tests cover the rules. An end-to-end suite runs the real server against Applink's official mock (sign-up, joins, an "unwell" answer, a phone that is off, a silent morning, forged callbacks) and fails if the mock rejects any request. GitHub Actions runs both on every push. We applied Applink's review checklist and an independent security review.</p>
   <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P5 · Technical implementation</span></footer>
 </section>
 
@@ -177,7 +176,7 @@
   <table>
     <tr><th style="width:30mm">API</th><th>Used for</th><th style="width:52mm">Calls and callbacks</th></tr>
     <tr><td><b>USSD</b></td><td>The morning check-in, pushed to the handset. The parent can also dial in for SOS, or to stop the service.</td><td><code>/ussd/send</code> with mt-init, mt-cont and mt-fin. USSD callback with mo-init and mo-cont.</td></tr>
-    <tr><td><b>SMS</b></td><td>Caregiver opt-in, ordered alerts, "stand down" messages. Fallback check-in by SMS reply.</td><td><code>/sms/send</code>, SMS receive callback</td></tr>
+    <tr><td><b>SMS</b></td><td>Caregiver opt-in, ordered alerts, "stand down" messages. Delivery reports: an undeliverable alert moves to the next caregiver at once. Fallback check-in by SMS reply.</td><td><code>/sms/send</code>, SMS receive callback, delivery report callback</td></tr>
     <tr><td><b>OTP</b></td><td>Proves the parent agrees at sign-up. Verifying the code activates the subscription.</td><td><code>/otp/request</code>, <code>/otp/verify</code></td></tr>
     <tr><td><b>Subscription</b></td><td>Tk 2/day on the parent's line, kept in sync from the subscriber notification. Unsubscribe from the menu or the dashboard. Base size for reporting.</td><td><code>/subscription/send</code> (action 0), <code>/subscription/query-base</code>, subscriber notification</td></tr>
   </table>
@@ -190,7 +189,7 @@
     <b>Answer</b><span>mo-cont "1" → mt-fin "Dhonnobad! Bhalo thakben." → dashboard green.</span></div>
   <h3>Flow 3: Silence or a problem</h3>
   <div class="flow"><b>Trigger</b><span>A key 2, 3 or 9, or no answer by the deadline.</span>
-    <b>SMS</b><span>An alert to caregiver #1, then #2 if nobody replies <code>BA OK</code>.</span>
+    <b>SMS</b><span>An alert to caregiver #1, then #2 if nobody replies <code>BA OK</code>, or at once if the delivery report says #1's phone is off.</span>
     <b>Close</b><span><code>BA OK 4384</code> from a caregiver, or a late "1" from the parent. The other caregivers are told to stand down.</span></div>
   <p class="src">Questions for Applink support at go-live: whether mt-init is enabled for our app (if not, the check-in falls back to SMS), whether SMS can reach caregivers who are not subscribers, and the number-masking setting.</p>
   <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P6 · Applink integration</span></footer>

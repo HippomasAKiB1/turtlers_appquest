@@ -32,39 +32,44 @@ Both go to `support@applink.com.bd`. Fill the [brackets] first.
 > - Project title: Bhalo Achi? — a daily check-in for parents who live alone
 > - APIs requested: USSD, SMS, OTP, Subscription (Tk 2/day)
 >
-> We have three questions so we can configure the app correctly:
+> We have a few questions so we can configure the app correctly:
 > 1. Is app-initiated USSD (`mt-init`) available for our application? If so, what `sessionId` format should we use for sessions we start?
 > 2. Can our app send MT SMS to users who have sent an MO SMS to our shortcode but are not subscribers? These are caregivers who opt in by texting us.
 > 3. Is number masking enabled for our application?
+> 4. Which source IP addresses do your callbacks come from? We only accept callbacks from those.
+> 5. Please enable SMS delivery reports for our application. Our delivery report URL is https://[host]/applink/sms-report.
 >
 > Thank you,
 > [Team Lead name], Team Lead, [phone]
 
-## 2. Demo video: 2 minutes, English, screen recording of `/demo`
+## 2. Demo video (ready): `docs/video/bhalo-achi-demo.mp4`
 
-**Before each take:**
-1. Stop the server.
-2. Delete `data/demo.db`.
-3. Start the mock: `node <applink-skill>/scripts/mock-applink.mjs --port 8089`
-4. Start the app: `node --env-file=.env.demo src/server.ts`
-5. Open `http://localhost:3210/demo` at 1440×900.
-6. Close any app using port 3210. On Windows, stopping `npm run demo` can leave `node` running.
+83 seconds, 1440×900, English captions, no sound. It is recorded by a script, so it is the same every time:
 
-| Time | On screen | Voice-over (suggested) |
+```bash
+npm i --no-save playwright          # only for recording; not an app dependency
+node docs/video/record.mjs --rehearse
+node docs/video/record.mjs          # then convert: ffmpeg -i docs/video/out/bhalo-achi-demo.webm -c:v libx264 -pix_fmt yuv420p -crf 20 docs/video/bhalo-achi-demo.mp4
+```
+
+The script starts its own fresh Applink mock and server, so nothing needs to be running. Record during the day: the dashboard shows the real clock time of each check-in.
+
+**Optional voice-over** (a human voice beats a robot one). Speak over the MP4, timed to the captions:
+
+| Time | On screen | Say |
 |---|---|---|
-| 0:00–0:12 | Title card, or the dashboard sign-up page | "Rokeya lives alone. Her son works in Dubai. If she falls on a Tuesday, who knows before Friday?" |
-| 0:12–0:30 | Fill the sign-up form, then enter the code. The "Our app → Applink" panel shows `otp-request` and `otp-verify` with OK. | "Her son signs her up with her, phone in hand. Applink OTP proves she agrees, and the Subscription API bills Tk 2 a day to her Banglalink line." |
-| 0:30–0:42 | Click "SMS: BA JOIN … Rahim" and "… Shila". Both phones get a welcome SMS. | "Neighbours join by texting a family code. No app, any phone." |
-| 0:42–1:00 | Click "Send morning check-in". Amma's phone shows the USSD menu. Press 1, then Send. The dashboard turns green. | "Every morning, one USSD question. She presses 1. Her son sees she's fine, without a phone call." |
-| 1:00–1:35 | **The climax.** Send the check-in again and do nothing. The 20-second wait is the silence. The dashboard turns turmeric, then red. Rahim's phone buzzes with the SMS. | "But what if she doesn't answer? Silence is the alarm. Rahim, two houses away, gets an SMS." |
-| 1:35–1:50 | Click "SMS: BA OK" on Rahim's phone. The dashboard reads "Rahim is checking on Rokeya." | "Rahim replies OK. Everyone knows help is on the way." |
-| 1:50–2:00 | Scroll to the Applink panels, where every call shows OK. | "USSD, SMS, OTP and Subscription on Applink, built for every phone in Bangladesh. Bhalo Achi?" |
-
-Keep the "Our app → Applink" panel visible whenever you can: 20% of the score is Applink integration.
+| 0:00–0:07 | Title card | "Rokeya lives alone. Her son works in Dubai. If she falls on a Tuesday, who finds out before Friday?" |
+| 0:07–0:26 | Sign-up form and OTP | "Her son signs her up together with her. The Applink OTP goes to her own phone, so entering it proves she agrees to two taka a day." |
+| 0:26–0:35 | Rahim and Shila join | "Neighbours join by texting her family code. Any phone, no app." |
+| 0:35–0:48 | USSD menu, she presses 1, dashboard green | "Every morning Applink pushes one question to her phone. She presses one. Her son sees she is fine, without a call." |
+| 0:48–1:10 | Rahim's phone off, silent morning, alert jumps to Shila | "Another morning, no answer. Silence is the alarm. Rahim's phone is off, and Applink's delivery report says so, so Shila is alerted at once." |
+| 1:10–1:16 | Shila replies BA OK | "Shila replies OK. The family knows help is on the way." |
+| 1:16–1:23 | Applink log, every call OK, end card | "USSD, SMS, OTP and Subscription on Applink. Every call accepted. Bhalo Achi?" |
 
 ## 3. Before you submit
 
 - [ ] Fill the P1 team table in `docs/proposal/proposal.html`, then re-render the PDF: run Chrome headless with `--print-to-pdf`, or open the HTML in Chrome, print and save as PDF (A4, no margins, background graphics on).
-- [ ] Check the three statistics on P3 against their sources before submitting.
+- [x] The three statistics on P3 were checked against their sources (Mistry et al. 2022; bdnews24, Nov 2025; BTRC 2026).
 - [ ] Merge the code into `main` and push. Make sure the repo opens for the jury: public, or shared with them.
+- [ ] Optional: record a voice-over for the video (script above).
 - [ ] Upload the PDF and the video, fill in the portal form, and add the GitHub link.

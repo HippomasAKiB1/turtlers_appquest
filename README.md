@@ -4,6 +4,8 @@
 
 **A daily "are you okay?" for parents who live alone. It works on any Banglalink phone, and silence is the alarm.**
 
+![The demo: the parent's button phone, two caregivers' phones and the family dashboard during an alert](docs/proposal/demo.png)
+
 Every morning the parent's phone shows one question, pushed over USSD:
 
 ```
@@ -65,6 +67,7 @@ The demo page has three button phones (the parent, a neighbour and a niece) next
 | `src/db.ts` | SQLite schema. State lives here, so a restart never loses an escalation in progress. |
 | `public/` | Family dashboard, sign-up, and the demo phone simulator. |
 | `docs/superpowers/specs/` | Design notes and why we chose this idea. |
+| `docs/video/record.mjs` | Records the demo video (captions included) from a fresh mock and server. |
 
 ## Open questions for Applink support
 
