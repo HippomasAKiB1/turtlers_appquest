@@ -148,7 +148,7 @@ function draw() {
 
 async function refresh() {
   const s = await (await fetch("/api/demo/state")).json();
-  for (const o of s.outbound) if (!seen.has(o.i)) seen.set(o.i, Date.now());
+  for (const o of s.outbound) if (!seen.has(o.i)) seen.set(o.i, lastMax === -1 ? 0 : Date.now()); // already there on load = old
   // Buzz the handset that just received something (not on first load).
   const arrived = lastMax === -1 ? [] : s.outbound.filter((o) => o.i > lastMax);
   for (const o of arrived) {
