@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseSms, onAnswer, onTick, checkinMenu, alertSms, type Checkin } from "../src/logic.ts";
+
+const t = { noAnswerMs: 1000, escalateMs: 500 };
+const waiting = (due = 1000): Checkin => ({ state: "waiting", level: -1, due_at: due, reason: null });
+
+test("parseSms understands keyword-prefixed commands", () => {
+  assert.deepEqual(parseSms("BA 1"), { kind: "answer", code: "1" });
+  assert.deepEqual(parseSms("ba  9 "), { kind: "answer", code: "9" });
+  assert.deepEqual(parseSms("BA JOIN 4821 Rahim Uddin"), { kind: "join", code: "4821", name: "Rahim Uddin" });
+  assert.deepEqual(parseSms("ok 4821"), { kind: "ok", code: "4821" });
+  assert.deepEqual(parseSms("BA STOP"), { kind: "leave" });
+  assert.deepEqual(parseSms("BA JOIN 12"), { kind: "help" });
+  assert.deepEqual(parseSms(""), { kind: "help" });
+});
+
+test("answer 1 closes a waiting check-in", () => {
+  assert.equal(onAnswer(waiting(), "1", 0).state, "ok");
+});
+
+test("silence escalates caregiver by caregiver, then unreached", () => {
+  let c = waiting(1000);
+  let r = onTick(c, 999, 2, t);
+  assert.equal(r.notify, null);
+  r = onTick(c, 1000, 2, t);
+  assert.deepEqual([r.next.state, r.next.reason, r.notify], ["alert", "No answer", 0]);
+  c = r.next;
+  assert.equal(onTick(c, 1200, 2, t).notify, null); // not due yet
+  r = onTick(c, 1500, 2, t);
+  assert.equal(r.notify, 1);
+  r = onTick(r.next, 2000, 2, t);
+  assert.deepEqual([r.next.state, r.notify], ["unreached", null]);
+});
+
+test("unwell answer alerts immediately; late 'fine' resolves", () => {
+  let c = onAnswer(waiting(), "3", 50);
+  assert.equal(c.state, "alert");
+  const r = onTick(c, 50, 1, t);
+  assert.equal(r.notify, 0);
+  c = onAnswer(r.next, "1", 60);
+  assert.equal(c.state, "resolved");
+});
+
+test("no caregivers: goes straight to unreached so the dashboard shows red", () => {
+  assert.equal(onTick(waiting(0), 0, 0, t).next.state, "unreached");
+});
+
+test("USSD/SMS text stays ASCII and within 160 chars", () => {
+  for (const s of [checkinMenu("Rokeya Begum"), alertSms("Rokeya Begum", "SOS", "4821")]) {
+    assert.ok(s.length <= 160, s);
+    assert.match(s, /^[\x00-\x7F]*$/);
+  }
+});

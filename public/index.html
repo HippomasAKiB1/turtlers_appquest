@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bhalo Achi? — a daily check-in for parents who live alone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="page">
+  <header class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <span>Bhalo Achi?</span>
+  </header>
+
+  <!-- Sign-up: shown when there is no ?p=<token> -->
+  <section id="enrol" hidden>
+    <h1 class="lead">Know your parent is okay every morning, even from far away.</h1>
+    <p class="intro">Every morning your parent gets one question on their phone: <em>Bhalo achi?</em> They press 1 if they are fine. If they need help or do not answer, a neighbour you trust gets an SMS. Any Banglalink phone works, including basic button phones.</p>
+
+    <form id="f-start" class="form">
+      <label>Parent's name <span class="hint">English letters, as it should appear on their phone</span>
+        <input name="name" required maxlength="40" autocomplete="off" placeholder="Rokeya Begum"></label>
+      <label>Parent's Banglalink number
+        <input name="msisdn" required inputmode="tel" placeholder="019XXXXXXXX"></label>
+      <label>Your name
+        <input name="childName" required maxlength="40" placeholder="Akib"></label>
+      <label class="check"><input type="checkbox" required> My parent agrees to a daily check-in. It costs <strong>Tk 2 per day</strong>, charged to their Banglalink balance. They can stop it any time.</label>
+      <button>Send code to my parent's phone</button>
+      <p class="error" role="alert"></p>
+    </form>
+
+    <form id="f-verify" class="form" hidden>
+      <p>We sent a code by SMS to your parent's phone. Call them and ask them to read it to you. Entering it shows they agree.</p>
+      <label>Code from the SMS
+        <input name="otp" required inputmode="numeric" maxlength="8" autocomplete="one-time-code"></label>
+      <button>Start daily check-ins</button>
+      <p class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dash" hidden>
+    <div id="today" class="today" aria-live="polite">
+      <h1 class="lead" id="today-line"></h1>
+      <p id="today-detail"></p>
+    </div>
+
+    <div class="week" id="week" aria-label="Last 7 days"></div>
+
+    <section class="block">
+      <h2>Who gets told, in this order</h2>
+      <ol id="carers" class="carers"></ol>
+      <p class="join">To add someone nearby, ask them to send this SMS from their Banglalink phone to <strong id="sc"></strong>:<br>
+        <code class="sms">BA JOIN <span id="code"></span> their name</code></p>
+    </section>
+
+    <section class="block">
+      <h2>What happened</h2>
+      <ol id="events" class="events"></ol>
+    </section>
+
+    <div class="actions">
+      <button id="btn-checkin" class="quiet" hidden>Send today's check-in now</button>
+      <button id="btn-stop" class="quiet danger">Stop the service</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const token = params.get("p");
+const demo = params.has("demo") || window.top !== window;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || "Something went wrong.");
+  return j;
+}
+const fmtTime = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/* ── Sign-up ── */
+let enrolId = null;
+$("#f-start").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = e.target.querySelector(".error");
+  err.textContent = "";
+  try {
+    enrolId = (await api("/api/enrol", Object.fromEntries(new FormData(e.target)))).enrolId;
+    e.target.hidden = true;
+    $("#f-verify").hidden = false;
+    $("#f-verify input").focus();
+  } catch (x) { err.textContent = x.message; }
+});
+$("#f-verify").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = e.target.querySelector(".error");
+  err.textContent = "";
+  try {
+    const r = await api("/api/enrol/verify", { enrolId, otp: new FormData(e.target).get("otp") });
+    location.search = `?p=${r.token}${demo ? "&demo" : ""}`;
+  } catch (x) { err.textContent = x.message; }
+});
+
+/* ── Dashboard ── */
+function line(d) {
+  const c = d.current, first = d.name.split(" ")[0];
+  if (d.status !== "active") return ["off", `Check-ins for ${d.name} are stopped.`, "Sign up again any time."];
+  if (!c) return ["wait", `${d.name} is signed up.`, "The first check-in goes out tomorrow morning."];
+  switch (c.state) {
+    case "ok": return ["ok", `${d.name} is fine today.`, `Pressed 1, "Bhalo achi". Check-in sent at ${fmtTime(c.started_at)}.`];
+    case "waiting": return ["wait", `Waiting for ${first} to answer.`,
+      `Check-in sent at ${fmtTime(c.started_at)}. If there is no answer, ${d.caregivers[0]?.name ?? "a caregiver"} gets an SMS.`];
+    case "alert": return ["alert", c.reason === "No answer" ? `${first} has not answered.` : `${first} needs help: ${c.reason.replace(/ \(.*\)/, "")}.`,
+      `${d.caregivers[c.level]?.name ?? "A caregiver"} has been sent an SMS. Waiting for them to reply.`];
+    case "unreached": return ["alert", `No one has reached ${first} yet.`, `Please call ${first} or someone nearby now.`];
+    case "resolved": return ["ok", c.closed_by === d.name ? `${first} answered: fine.` : `${c.closed_by} is checking on ${first}.`, "The alert is closed."];
+  }
+}
+
+function render(d) {
+  const [tone, big, small] = line(d);
+  $("#today").dataset.tone = tone;
+  $("#today-line").textContent = big;
+  $("#today-detail").textContent = small;
+  $("#code").textContent = d.code;
+  $("#sc").textContent = d.shortcode;
+  document.title = `${big} — Bhalo Achi?`;
+
+  const days = [...Array(7)].map((_, i) => new Date(Date.now() + 6 * 36e5 - (6 - i) * 864e5).toISOString().slice(0, 10));
+  const last = {};
+  for (const w of d.week) last[w.day] = w.state; // latest check-in of the day wins
+  $("#week").innerHTML = days.map((day) => {
+    const s = last[day] ?? "none";
+    const label = new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+    return `<span class="day" data-s="${s}" title="${day}: ${s}"><i></i>${label}</span>`;
+  }).join("");
+
+  $("#carers").innerHTML = d.caregivers.length
+    ? d.caregivers.map((c) => `<li>${esc(c.name)} <span class="muted">${c.phone}</span></li>`).join("")
+    : `<li class="muted">No one yet. Until someone joins, alerts only show here.</li>`;
+  $("#events").innerHTML = d.events.map((e) => `<li data-k="${e.kind}"><time>${fmtTime(e.at)}</time> ${esc(e.text)}</li>`).join("");
+  $("#btn-stop").hidden = d.status !== "active";
+}
+
+async function poll() {
+  try { render(await api(`/api/p/${token}`)); } catch (x) { $("#today-line").textContent = x.message; }
+}
+
+if (token) {
+  $("#dash").hidden = false;
+  $("#btn-checkin").hidden = !demo;
+  $("#btn-checkin").onclick = () => api(`/api/p/${token}/checkin`, {}).then(poll);
+  $("#btn-stop").onclick = async () => {
+    if (confirm("Stop daily check-ins? Your parent will no longer be charged.")) { await api(`/api/p/${token}/stop`, {}); poll(); }
+  };
+  poll();
+  setInterval(poll, 2000);
+} else {
+  $("#enrol").hidden = false;
+}
+</script>
+</body>
+</html>

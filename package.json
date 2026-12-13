@@ -1,0 +1,13 @@
+{
+  "name": "bhalo-achi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Daily 'are you okay?' check-in for elderly parents on any phone, built on Applink (USSD, SMS, OTP, Subscription).",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --env-file=.env src/server.ts",
+    "demo": "node --env-file=.env.demo src/server.ts",
+    "test": "node --test test/logic.test.ts"
+  }
+}

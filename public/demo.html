@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bhalo Achi? — live demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=VT323&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+  body { font-size: 15px; }
+  .bar { display: flex; align-items: center; gap: 18px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+  .bar .brand { margin: 0; }
+  .bar p { margin: 0; color: var(--slate); }
+  .bar button { margin-left: auto; }
+  .stage { display: grid; grid-template-columns: 1fr minmax(380px, 440px); gap: 20px; padding: 20px 24px; align-items: start; }
+  .phones { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
+  .who { text-align: center; font-weight: 600; margin-bottom: 8px; }
+  .who span { display: block; font-weight: 400; color: var(--slate); font-size: 13px; }
+
+  /* The handset: the one bold thing on this page */
+  .handset { width: 196px; background: #2B3245; border-radius: 34px 34px 46px 46px; padding: 22px 16px 20px; box-shadow: inset 0 -6px 0 #20263A; }
+  .handset.ring { animation: ring .12s linear 8; }
+  @keyframes ring { 25% { transform: rotate(2deg); } 75% { transform: rotate(-2deg); } }
+  @media (prefers-reduced-motion: reduce) { .handset.ring { animation: none; outline: 3px solid var(--turmeric); } }
+  .op { color: #8E97AD; font-size: 11px; text-align: center; margin-bottom: 6px; letter-spacing: .04em; }
+  .lcd { background: #B7C79C; color: #1E2A17; border-radius: 6px; height: 212px; padding: 8px 10px; font: 18.5px/1.02 "VT323", monospace;
+         white-space: pre-wrap; overflow: hidden; box-shadow: inset 0 2px 6px rgba(30, 42, 23, .35); display: flex; flex-direction: column; }
+  .lcd .head { font-size: 15px; opacity: .75; border-bottom: 1px solid rgba(30,42,23,.3); margin-bottom: 4px; }
+  .lcd .body { flex: 1; overflow: hidden; }
+  .lcd .input { font-size: 22px; min-height: 22px; }
+  .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 14px; }
+  .keys button { background: #3B4359; color: #E8ECF4; border-radius: 12px; padding: 8px 0; font: 600 17px var(--font); justify-self: stretch; }
+  .keys .call { background: #2E7D4F; }
+  .keys .end { background: #8C2B24; }
+  .quick { display: grid; gap: 8px; margin-top: 14px; }
+  .quick button { background: #3B4359; color: #E8ECF4; font-size: 13px; padding: 9px 8px; justify-self: stretch; }
+
+  iframe { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+  .wire { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 0 24px 24px; }
+  .wire h2 { margin-top: 0; }
+  .wire ol { list-style: none; margin: 0; padding: 0; font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
+  .wire li { padding: 6px 0; border-bottom: 1px dashed var(--line); word-break: break-word; }
+  .ok { color: var(--leaf); font-weight: 700; }
+  .bad { color: var(--sindoor); font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span>Bhalo Achi?</span></div>
+  <p id="note">Every Applink call below goes to the Applink validating mock.</p>
+  <button id="go" disabled>Send morning check-in</button>
+</header>
+
+<div class="stage">
+  <div class="phones">
+    <div>
+      <div class="who">Amma <span>button phone, lives alone</span></div>
+      <div class="handset" id="ph-parent">
+        <div class="op">banglalink</div>
+        <div class="lcd"><div class="head"></div><div class="body"></div><div class="input"></div></div>
+        <div class="keys">
+          <button>1</button><button>2</button><button>3</button>
+          <button>4</button><button>5</button><button>6</button>
+          <button>7</button><button>8</button><button>9</button>
+          <button>*</button><button>0</button><button>#</button>
+          <button class="end" aria-label="Clear">C</button><button class="call" style="grid-column: span 2" aria-label="Send">Send</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="who">Rahim <span>neighbour, two houses away</span></div>
+      <div class="handset" id="ph-rahim">
+        <div class="op">banglalink</div>
+        <div class="lcd"><div class="head"></div><div class="body"></div><div class="input"></div></div>
+        <div class="quick"><button data-sms="join">SMS: BA JOIN code Rahim</button><button data-sms="ok">SMS: BA OK code</button></div>
+      </div>
+    </div>
+    <div>
+      <div class="who">Shila <span>niece, in town</span></div>
+      <div class="handset" id="ph-shila">
+        <div class="op">banglalink</div>
+        <div class="lcd"><div class="head"></div><div class="body"></div><div class="input"></div></div>
+        <div class="quick"><button data-sms="join">SMS: BA JOIN code Shila</button><button data-sms="ok">SMS: BA OK code</button></div>
+      </div>
+    </div>
+  </div>
+  <iframe id="dash" src="/?demo" title="Family dashboard"></iframe>
+</div>
+
+<section class="wire">
+  <div><h2>Our app → Applink</h2><ol id="out"></ol></div>
+  <div><h2>Applink → our app (callbacks)</h2><ol id="in"></ol></div>
+</section>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+const phones = {
+  parent: { el: $("#ph-parent"), addr: null, buf: "" },
+  rahim: { el: $("#ph-rahim"), addr: "tel:8801911000001", name: "Rahim" },
+  shila: { el: $("#ph-shila"), addr: "tel:8801411000002", name: "Shila" },
+};
+let state = { outbound: [], inbound: [], parent: null };
+const seen = new Map(); // outbound index -> first seen time
+let lastMax = -1;
+
+function view(p) {
+  const ussd = state.outbound.filter((o) => o.service === "ussd-send" && o.body.destinationAddress === p.addr);
+  const sms = state.outbound.filter((o) => o.service === "sms-send" && o.body.destinationAddresses?.includes(p.addr));
+  const u = ussd.at(-1);
+  const age = (o) => Date.now() - (seen.get(o.i) ?? 0);
+  // Real USSD sessions time out within seconds; a final screen lingers briefly so it can be read.
+  if (u && age(u) < (u.body.ussdOperation === "mt-fin" ? 6000 : 90000)) {
+    p.session = u.body.ussdOperation === "mt-fin" ? null : u.body.sessionId;
+    return { head: "Bhalo Achi", body: u.body.message, input: p.session ? p.buf ?? "" : "" };
+  }
+  p.session = null;
+  const m = sms.at(-1);
+  if (m) return { head: `SMS ${sms.length > 1 ? `(${sms.length})` : ""}  from ${state.shortcode ?? "21213"}`, body: m.body.message, input: p.buf ?? "" };
+  if (p === phones.parent) return { head: "12:00", body: state.parent ? "Dial *213*7# for\nBhalo Achi" : "Not signed up yet", input: p.buf };
+  return { head: "12:00", body: "No messages", input: "" };
+}
+
+function draw() {
+  for (const p of Object.values(phones)) {
+    const v = view(p);
+    $(".head", p.el).textContent = v.head;
+    $(".body", p.el).textContent = v.body;
+    $(".input", p.el).textContent = v.input ? `> ${v.input}` : "";
+  }
+  $("#out").innerHTML = state.outbound.filter((o) => o.service !== "subscription-query-base").slice(-9).reverse().map((o) => {
+    const b = o.body, what = b.ussdOperation ? `${b.ussdOperation} ` : "";
+    const msg = b.message ? ` "${b.message.replace(/\n/g, " / ")}"` : b.subscriberId ? ` ${b.subscriberId}` : "";
+    return `<li><span class="${o.verdict === "OK" ? "ok" : "bad"}">${o.verdict}</span> ${o.service} ${what}${esc(msg)}</li>`;
+  }).join("");
+  $("#in").innerHTML = state.inbound.slice(-9).reverse().map((e) => {
+    const b = e.body;
+    return `<li>${e.route} ${b.ussdOperation ?? ""} from ${b.sourceAddress} "${esc(b.message)}"</li>`;
+  }).join("");
+}
+
+async function refresh() {
+  const s = await (await fetch("/api/demo/state")).json();
+  for (const o of s.outbound) if (!seen.has(o.i)) seen.set(o.i, Date.now());
+  // Buzz the handset that just received something (not on first load).
+  const arrived = lastMax === -1 ? [] : s.outbound.filter((o) => o.i > lastMax);
+  for (const o of arrived) {
+    for (const p of Object.values(phones)) {
+      if (o.body.destinationAddress === p.addr || o.body.destinationAddresses?.includes(p.addr)) {
+        p.el.classList.remove("ring"); void p.el.offsetWidth; p.el.classList.add("ring");
+        clearTimeout(p.t); p.t = setTimeout(() => p.el.classList.remove("ring"), 1500);
+      }
+    }
+  }
+  if (s.outbound.length) lastMax = s.outbound.at(-1).i;
+  else if (lastMax === -1) lastMax = 0;
+  state = s;
+  phones.parent.addr = s.parent?.subscriber_id ?? null;
+  $("#go").disabled = !s.parent;
+  if (s.parent) {
+    for (const p of [phones.rahim, phones.shila]) {
+      $("[data-sms=join]", p.el).textContent = `SMS: BA JOIN ${s.parent.code} ${p.name}`;
+      $("[data-sms=ok]", p.el).textContent = `SMS: BA OK ${s.parent.code}`;
+    }
+    const want = `/?p=${s.parent.token}&demo`;
+    if (!$("#dash").contentWindow.location.href.includes(s.parent.token)) $("#dash").src = want;
+    $("#note").textContent = `Silence alarm after ${s.timings.noAnswerMs / 1000} s, next caregiver after ${s.timings.escalateMs / 1000} s (demo timings). Every Applink call goes to the validating mock.`;
+  }
+  draw();
+}
+
+/* Parent keypad */
+const parent = phones.parent;
+parent.buf = "";
+$("#ph-parent .keys").addEventListener("click", async (e) => {
+  const k = e.target.closest("button")?.textContent;
+  if (!k || !parent.addr) return;
+  if (k === "C") parent.buf = "";
+  else if (k === "Send") {
+    const typed = parent.buf.trim();
+    parent.buf = "";
+    if (parent.session) await post("/api/demo/phone", { type: "ussd", from: parent.addr, op: "mo-cont", sessionId: parent.session, message: typed });
+    else if (typed.startsWith("*")) await post("/api/demo/phone", { type: "ussd", from: parent.addr, op: "mo-init", message: typed });
+    else if (typed) await post("/api/demo/phone", { type: "sms", from: parent.addr, message: `BA ${typed}` });
+    setTimeout(refresh, 250);
+  } else parent.buf += k;
+  draw();
+});
+
+/* Caregiver SMS buttons */
+for (const p of [phones.rahim, phones.shila]) {
+  p.el.addEventListener("click", async (e) => {
+    const kind = e.target.dataset?.sms;
+    if (!kind || !state.parent) return;
+    const message = kind === "join" ? `BA JOIN ${state.parent.code} ${p.name}` : `BA OK ${state.parent.code}`;
+    await post("/api/demo/phone", { type: "sms", from: p.addr, message });
+    setTimeout(refresh, 250);
+  });
+}
+
+$("#go").onclick = async () => { await post(`/api/p/${state.parent.token}/checkin`, {}); setTimeout(refresh, 250); };
+
+refresh();
+setInterval(refresh, 1200);
+</script>
+</body>
+</html>
