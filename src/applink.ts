@@ -60,7 +60,7 @@ async function post(service: Service, body: Record<string, unknown>): Promise<Re
 export function toTel(msisdn: string): string {
   const t = (msisdn ?? "").trim();
   if (!t) throw new Error("empty address");
-  if (/^tel:/i.test(t)) return `tel:${t.slice(4).replace(/[\s+]/g, "")}`;
+  if (/^tel:/i.test(t)) return t; // may be a masked subscriberId: opaque, never edit it
   let d = t.replace(/[\s()-]/g, "").replace(/^\+/, "");
   if (d.startsWith("00")) d = d.slice(2);
   if (d.startsWith("0")) d = `880${d.slice(1)}`;
@@ -73,8 +73,12 @@ export const mask = (tel: string) => {
   return b.length <= 6 ? "tel:***" : `tel:${b.slice(0, 3)}***${b.slice(-3)}`;
 };
 
-export const sendSms = (to: string[], message: string) =>
-  post("sms", { version: "1.0", message, destinationAddresses: to.map(toTel) });
+export function sendSms(to: string[], message: string) {
+  const dest = to.map(toTel);
+  // tel:all would text every subscriber; this app only ever writes to named people.
+  if (dest.some((d) => d.toLowerCase() === "tel:all")) throw new Error("[applink] tel:all broadcast is not allowed");
+  return post("sms", { version: "1.0", message, destinationAddresses: dest });
+}
 
 export const sendUssd = (sessionId: string, to: string, message: string, op: "mt-init" | "mt-cont" | "mt-fin") =>
   post("ussd", { version: "1.0", message, sessionId, ussdOperation: op, destinationAddress: toTel(to), encoding: "440" });

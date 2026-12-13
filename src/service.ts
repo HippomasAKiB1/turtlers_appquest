@@ -98,7 +98,11 @@ export async function verifyEnrol(enrolId: string, otp: string) {
 }
 
 export async function stopService(p: Parent) {
-  await A.unregister(p.subscriber_id);
+  const res = await A.unregister(p.subscriber_id);
+  // S1000 only means "processed" (Applink's sample: S1000 + "not registered"); the state is in subscriptionStatus.
+  if (!String(res.subscriptionStatus ?? "").toUpperCase().startsWith("UNREG")) {
+    throw new UserError("Applink did not confirm the stop. Please try again.");
+  }
   run("UPDATE parents SET status = 'stopped' WHERE id = ?", p.id);
   log(p.id, "system", "Service stopped (unsubscribed).");
 }
@@ -176,6 +180,7 @@ const HELP = `Bhalo Achi: family members text BA JOIN <family code> <your name> 
 
 export async function onSms(cb: SmsCallback) {
   const from = A.toTel(cb.sourceAddress);
+  if (from.toLowerCase() === "tel:all") return; // never a real sender: refuse before it can become a caregiver
   const cmd = parseSms(cb.message);
   const parent = parentByAddress(from);
 
@@ -213,6 +218,7 @@ export async function onSms(cb: SmsCallback) {
   return sms(0, [from], HELP);
 }
 
+// shortcut: in-process USSD session state (2-minute TTL), move to Redis when running more than one instance.
 const ussdStage = new Map<string, { stage: "confirmStop"; at: number }>();
 const REPLY: Record<string, string> = {
   "1": "Dhonnobad! Bhalo thakben.",

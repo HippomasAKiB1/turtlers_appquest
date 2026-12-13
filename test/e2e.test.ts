@@ -97,6 +97,37 @@ test("silence is the alarm: no answer escalates Rahim, then Shila, then unreache
   assert.ok((await smsTo(SHILA)).some((m) => m.includes("did not answer")), "Shila told after Rahim");
 });
 
+test("callbacks: forged or repeated payloads get S1000 and are ignored", async () => {
+  const cb = async (path: string, body: object) => {
+    const r = await fetch(S + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    assert.equal(r.status, 200, "always 200, or Applink redelivers");
+    assert.equal((await r.json()).statusCode, "S1000");
+  };
+  const sms = { version: "1.0", applicationId: "APP_000375", encoding: "0" };
+  const before = (await outbound()).length;
+  await cb("/applink/sms", { ...sms, sourceAddress: "tel:all", message: `BA JOIN ${code} Everyone`, requestId: "f1" });
+  await cb("/applink/sms", { ...sms, applicationId: "APP_999999", sourceAddress: "tel:8801911000009", message: `BA JOIN ${code} Eve`, requestId: "f2" });
+  await cb("/applink/sms", "not json" as unknown as object);
+  await cb("/applink/subscription", { applicationId: "APP_000375", password: "wrong", subscriberId: parent, status: "UNREGISTERED" });
+  await sleep(300);
+  assert.equal((await dash()).caregivers.length, 2, "no forged caregiver");
+  assert.equal((await dash()).status, "active", "forged unsubscribe ignored");
+  assert.equal((await outbound()).length, before, "nothing sent, nobody texted");
+
+  // The same real message delivered twice is handled once.
+  const join = { ...sms, sourceAddress: "tel:8801911000003", message: `BA JOIN ${code} Nila`, requestId: "dup-1" };
+  await cb("/applink/sms", join);
+  await cb("/applink/sms", join);
+  await until(async () => (await dash()).caregivers.length === 3, "Nila joins");
+  await sleep(300);
+  assert.equal((await smsTo("tel:8801911000003")).length, 1, "one welcome SMS");
+});
+
+test("stop from the dashboard unsubscribes on Applink", async () => {
+  await post(`/api/p/${token}/stop`, {});
+  assert.equal((await dash()).status, "stopped");
+});
+
 test("Applink's mock accepted every request we made", async () => {
   const rep = (await get(`${M}/__report`)) as { service: string; verdict: string; problems: string[] }[];
   assert.deepEqual(rep.filter((r) => r.verdict !== "OK").map((b) => `${b.service}: ${b.problems.join("; ")}`), []);

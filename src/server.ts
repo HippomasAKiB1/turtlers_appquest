@@ -1,7 +1,7 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 import { enabledServices, queryBase } from "./applink.ts";
 import { firstTime, one } from "./db.ts";
 import * as S from "./service.ts";
@@ -35,19 +35,46 @@ async function readJson(req: http.IncomingMessage): Promise<Record<string, unkno
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+const ip = (req: http.IncomingMessage) => (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
 
-/** Callback bodies come from outside our trust boundary: check shape and our applicationId. */
-function callback(body: Record<string, unknown>, fields: string[]) {
-  if (str(body.applicationId) && body.applicationId !== APP_ID) return null;
-  for (const f of fields) if (!str(body[f])) return null;
-  return body;
+// shortcut: socket address only; behind a reverse proxy, enforce the allowlist there instead.
+const CALLBACK_IPS = new Set((process.env.APPLINK_CALLBACK_IPS ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+const sha = (s: string) => createHash("sha256").update(s).digest();
+const ourPassword = (s: string) => timingSafeEqual(sha(s), sha(process.env.APPLINK_PASSWORD ?? ""));
+
+/**
+ * Callback bodies are unauthenticated JSON from the internet. Returns null for anything we must
+ * ignore: wrong source IP, bad JSON, someone else's applicationId or password, missing fields, a redelivery.
+ */
+async function callback(req: http.IncomingMessage, path: string, fields: string[]) {
+  const drop = (why: string) => (console.warn(`[bhalo-achi] ignored ${path}: ${why}`), null); // never log the body
+  if (CALLBACK_IPS.size && !CALLBACK_IPS.has(ip(req))) return drop("source IP not allowed");
+  let b: Record<string, unknown>;
+  try { b = await readJson(req); } catch { return drop("bad JSON"); }
+  if (str(b.applicationId) && b.applicationId !== APP_ID) return drop("other applicationId");
+  if (typeof b.password === "string" && !ourPassword(b.password)) return drop("wrong password");
+  for (const f of fields) if (!str(b[f])) return drop(`missing ${f}`);
+  if (!firstTime(str(b.requestId))) return drop("duplicate requestId");
+  return b;
 }
 
-// Applink wants a fast S1000; the real work runs after the response.
-const ack = (res: http.ServerResponse, work: () => Promise<unknown> | unknown) => {
-  send(res, 200, { statusCode: "S1000", statusDetail: "Success" });
-  Promise.resolve().then(work).catch((e) => console.error("[bhalo-achi] callback:", e));
+// Always 200 + S1000, even for payloads we ignore: anything else makes Applink redeliver them.
+const ACK = { statusCode: "S1000", statusDetail: "Success" };
+const ack = (res: http.ServerResponse, work: (() => Promise<unknown> | unknown) | null) => {
+  send(res, 200, ACK);
+  if (work) Promise.resolve().then(work).catch((e) => console.error("[bhalo-achi] callback:", e));
 };
+
+// shortcut: in-memory per-IP limit on OTP sign-ups (stops SMS bombing), move to a shared store when multi-instance.
+const enrolHits = new Map<string, number[]>();
+function tooManyEnrols(addr: string) {
+  const t = Date.now();
+  if (enrolHits.size > 10_000) enrolHits.clear();
+  const hits = (enrolHits.get(addr) ?? []).filter((x) => t - x < 3600_000);
+  hits.push(t);
+  enrolHits.set(addr, hits);
+  return hits.length > 10;
+}
 
 async function route(req: http.IncomingMessage, res: http.ServerResponse) {
   const url = new URL(req.url ?? "/", "http://x");
@@ -56,26 +83,22 @@ async function route(req: http.IncomingMessage, res: http.ServerResponse) {
 
   // ── Applink inbound callbacks (URLs registered in the Applink portal) ──
   if (post && path === "/applink/sms") {
-    const b = callback(await readJson(req), ["sourceAddress", "message"]);
-    if (!b) return send(res, 400, { statusCode: "E1312", statusDetail: "Bad callback" });
-    if (!firstTime(str(b.requestId))) return send(res, 200, { statusCode: "S1000", statusDetail: "Duplicate" });
-    return ack(res, () => S.onSms({ sourceAddress: str(b.sourceAddress), message: str(b.message) }));
+    const b = await callback(req, path, ["sourceAddress", "message"]);
+    return ack(res, b && (() => S.onSms({ sourceAddress: str(b.sourceAddress), message: str(b.message) })));
   }
   if (post && path === "/applink/ussd") {
-    const b = callback(await readJson(req), ["sourceAddress", "sessionId", "ussdOperation"]);
-    if (!b) return send(res, 400, { statusCode: "E1312", statusDetail: "Bad callback" });
-    if (!firstTime(str(b.requestId))) return send(res, 200, { statusCode: "S1000", statusDetail: "Duplicate" });
-    return ack(res, () => S.onUssd({ sourceAddress: str(b.sourceAddress), message: str(b.message), sessionId: str(b.sessionId), ussdOperation: str(b.ussdOperation) }));
+    const b = await callback(req, path, ["sourceAddress", "sessionId", "ussdOperation"]);
+    return ack(res, b && (() => S.onUssd({ sourceAddress: str(b.sourceAddress), message: str(b.message), sessionId: str(b.sessionId), ussdOperation: str(b.ussdOperation) })));
   }
   if (post && path === "/applink/subscription") {
     // Carries our API password: never log this body.
-    const b = callback(await readJson(req), ["subscriberId", "status"]);
-    if (!b) return send(res, 400, { statusCode: "E1312", statusDetail: "Bad callback" });
-    return ack(res, () => S.onSubscription({ subscriberId: str(b.subscriberId), status: str(b.status) }));
+    const b = await callback(req, path, ["subscriberId", "status"]);
+    return ack(res, b && (() => S.onSubscription({ subscriberId: str(b.subscriberId), status: str(b.status) })));
   }
 
   // ── Web API ──
   if (post && path === "/api/enrol") {
+    if (tooManyEnrols(ip(req))) throw new S.UserError("Too many sign-ups from this network. Please try again in an hour.");
     const b = await readJson(req);
     return send(res, 200, await S.startEnrol(str(b.name), str(b.childName), str(b.msisdn)));
   }
