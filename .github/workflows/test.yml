@@ -1,0 +1,16 @@
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      # The Applink validating mock comes from Applink's official skill repo, run unmodified.
+      - run: git clone --depth 1 https://github.com/hSenidMobileCPaaS/Applink-as-a-Skill "$RUNNER_TEMP/applink-skill"
+      - run: npm run test:e2e
+        env:
+          APPLINK_MOCK: ${{ runner.temp }}/applink-skill/scripts/mock-applink.mjs

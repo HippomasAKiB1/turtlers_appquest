@@ -1,0 +1,105 @@
+// End-to-end: the real server against Applink's validating mock (run unmodified).
+// Mock path: APPLINK_MOCK env, else the local Claude Code plugin install.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { tmpdir, homedir } from "node:os";
+import { join } from "node:path";
+import { parseEnv } from "node:util";
+
+const MOCK = process.env.APPLINK_MOCK ?? join(homedir(), ".claude/plugins/cache/applink/applink/1.0.0/scripts/mock-applink.mjs");
+const MP = 41000 + Math.floor(Math.random() * 1000), SP = MP + 1000;
+const M = `http://127.0.0.1:${MP}`, S = `http://127.0.0.1:${SP}`;
+const dir = mkdtempSync(join(tmpdir(), "bhalo-e2e-"));
+const kids: ChildProcess[] = [];
+
+const RAHIM = "tel:8801911000001", SHILA = "tel:8801411000002";
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function until<T>(fn: () => Promise<T | undefined | null | false>, what: string, ms = 20_000): Promise<T> {
+  const end = Date.now() + ms;
+  for (;;) {
+    try { const v = await fn(); if (v) return v; } catch { /* not up yet */ }
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+    await sleep(150);
+  }
+}
+const post = async (path: string, body: unknown) => {
+  const r = await fetch(S + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  assert.equal(r.status, 200, `${path}: ${JSON.stringify(j)}`);
+  return j;
+};
+const get = async (url: string) => (await fetch(url)).json();
+type Out = { service: string; verdict: string; body: { destinationAddresses?: string[]; message?: string; ussdOperation?: string } };
+const outbound = async () => (await get(`${S}/api/demo/state`)).outbound as Out[];
+const smsTo = async (addr: string) => (await outbound())
+  .filter((o) => o.service === "sms-send" && o.body.destinationAddresses?.includes(addr)).map((o) => o.body.message ?? "");
+
+let token = "", code = "", parent = "";
+const dash = async () => get(`${S}/api/p/${token}`);
+const phone = (from: string, type: "sms" | "ussd", message: string, extra: object = {}) =>
+  post("/api/demo/phone", { from, type, message, ...extra });
+
+before(async () => {
+  assert.ok(existsSync(MOCK), `Applink mock not found at ${MOCK}. Set APPLINK_MOCK (see README).`);
+  kids.push(spawn(process.execPath, [MOCK, "--port", String(MP)], { stdio: "ignore" }));
+  // Same profile as `npm run demo`, moved to spare ports with a throwaway DB and fast timings.
+  const demo = Object.fromEntries(Object.entries(parseEnv(readFileSync(".env.demo", "utf8")))
+    .map(([k, v]) => [k, String(v).replace("127.0.0.1:8089", `127.0.0.1:${MP}`)]));
+  kids.push(spawn(process.execPath, ["src/server.ts"], {
+    stdio: ["ignore", "ignore", "inherit"],
+    env: { ...process.env, ...demo, PORT: String(SP), DB_PATH: join(dir, "e2e.db"), NO_ANSWER_MS: "300", ESCALATE_MS: "300" },
+  }));
+  await until(() => get(`${M}/__report`).then(() => true), "mock");
+  await until(() => get(`${S}/api/demo/state`).then(() => true), "server");
+});
+
+after(() => {
+  for (const k of kids) k.kill();
+  try { rmSync(dir, { recursive: true, force: true }); } catch { /* Windows may hold the DB a moment */ }
+});
+
+test("sign-up with OTP consent, then two family members join by SMS", async () => {
+  const { enrolId } = await post("/api/enrol", { name: "Rokeya", childName: "Tanvir", msisdn: "01911223344" });
+  ({ token } = await post("/api/enrol/verify", { enrolId, otp: "123456" }));
+  code = (await dash()).code;
+  parent = (await get(`${S}/api/demo/state`)).parent.subscriber_id;
+  assert.match(code, /^\d{4}$/);
+
+  await phone(RAHIM, "sms", `BA JOIN ${code} Rahim`);
+  await phone(SHILA, "sms", `BA JOIN ${code} Shila`);
+  assert.deepEqual((await dash()).caregivers.map((c: { name: string }) => c.name), ["Rahim", "Shila"]);
+  assert.match((await smsTo(SHILA))[0], /thank you Shila/);
+});
+
+test("parent presses 3 on the USSD push: first caregiver alerted, BA OK closes it", async () => {
+  await post(`/api/p/${token}/checkin`, {});
+  const push = await until(async () => (await outbound()).findLast((o) => o.service === "ussd-send" && o.body.ussdOperation === "mt-init"), "USSD push");
+  assert.match(push.body.message ?? "", /Bhalo achi/i);
+
+  await phone(parent, "ussd", "3", { op: "mo-cont", sessionId: "e2e-1" });
+  const alert = await until(async () => (await smsTo(RAHIM)).find((m) => m.includes("ALERT")), "alert to Rahim");
+  assert.match(alert, /Shorir kharap/);
+  assert.ok(alert.length <= 160 && /^[\x20-\x7E]*$/.test(alert), "alert SMS is one ASCII part");
+  assert.equal((await smsTo(SHILA)).filter((m) => m.includes("ALERT")).length, 0, "Shila not bothered yet");
+
+  await phone(RAHIM, "sms", `BA OK ${code}`);
+  const cur = (await dash()).current;
+  assert.equal(cur.state, "resolved");
+  assert.equal(cur.closed_by, "Rahim");
+});
+
+test("silence is the alarm: no answer escalates Rahim, then Shila, then unreached", async () => {
+  await post(`/api/p/${token}/checkin`, {});
+  await until(async () => (await dash()).current.state === "unreached", "unreached");
+  assert.ok((await smsTo(RAHIM)).some((m) => m.includes("did not answer")), "Rahim told about silence");
+  assert.ok((await smsTo(SHILA)).some((m) => m.includes("did not answer")), "Shila told after Rahim");
+});
+
+test("Applink's mock accepted every request we made", async () => {
+  const rep = (await get(`${M}/__report`)) as { service: string; verdict: string; problems: string[] }[];
+  assert.deepEqual(rep.filter((r) => r.verdict !== "OK").map((b) => `${b.service}: ${b.problems.join("; ")}`), []);
+  const used = new Set(rep.map((r) => r.service));
+  for (const s of ["otp-request", "otp-verify", "ussd-send", "sms-send"]) assert.ok(used.has(s), `used ${s}`);
+});

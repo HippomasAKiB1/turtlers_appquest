@@ -1,5 +1,7 @@
 # Bhalo Achi?
 
+[![test](https://github.com/HippomasAKiB1/turtlers_appquest/actions/workflows/test.yml/badge.svg)](https://github.com/HippomasAKiB1/turtlers_appquest/actions/workflows/test.yml)
+
 **A daily "are you okay?" for parents who live alone. It works on any Banglalink phone, and silence is the alarm.**
 
 Every morning the parent's phone shows one question, pushed over USSD:
@@ -44,8 +46,9 @@ node ../applink-skill/scripts/mock-applink.mjs --port 8089
 npm run demo
 
 # 3. Open http://localhost:3210/demo
-npm test   # unit tests for the check-in and escalation rules
 ```
+
+Tests: `npm test` runs the unit tests for the check-in and escalation rules. `npm run test:e2e` starts the real server against Applink's mock, plays the whole story (sign-up, joins, an "unwell" answer, `BA OK`, then a silent morning that escalates to every caregiver) and fails if the mock marks any request as invalid. Set `APPLINK_MOCK` to the mock's path if it is not in the default plugin location. GitHub Actions runs both on every push.
 
 The demo page has three button phones (the parent, a neighbour and a niece) next to the live dashboard. They send exactly the callback payloads Applink sends. Underneath, the page shows every request our app made to Applink, with the mock's verdict on each.
 
