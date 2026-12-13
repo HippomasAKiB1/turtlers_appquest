@@ -52,6 +52,15 @@ CREATE TABLE IF NOT EXISTS enrolments (
   attempts INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS inbound (request_id TEXT PRIMARY KEY);  -- callback idempotency
+CREATE TABLE IF NOT EXISTS alert_sends (  -- matches SMS delivery reports back to an escalation step
+  id INTEGER PRIMARY KEY,
+  request_id TEXT NOT NULL,             -- Applink SMS requestId, as returned by the send
+  address TEXT NOT NULL,
+  checkin_id INTEGER NOT NULL REFERENCES checkins(id),
+  level INTEGER NOT NULL,
+  status TEXT                           -- latest deliveryStatus
+);
+CREATE INDEX IF NOT EXISTS alert_sends_req ON alert_sends (request_id, address);
 `);
 
 export type Parent = {

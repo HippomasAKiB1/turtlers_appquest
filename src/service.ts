@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import * as A from "./applink.ts";
 import { one, all, run, log, type Parent, type Caregiver, type CheckinRow } from "./db.ts";
-import { ANSWERS, checkinMenu, dialInMenu, parseSms, onAnswer, onTick, alertSms, type Checkin } from "./logic.ts";
+import { ANSWERS, checkinMenu, dialInMenu, parseSms, onAnswer, onTick, alertSms, onDeliveryReport as onDeliveryReportRule, type Checkin } from "./logic.ts";
 
 const num = (v: string | undefined, d: number) => (v ? Number(v) : d);
 export const T = {
@@ -162,7 +162,11 @@ export async function sweep() {
       if (notify !== null) {
         const cg = cgs[notify];
         log(p.id, "alert", `SMS alert sent to ${cg.name} (${next.reason}).`);
-        await sms(p.id, [cg.address], alertSms(p.name, next.reason ?? "", p.code));
+        await safely(p.id, "SMS", async () => {
+          const res = await A.sendSms([cg.address], alertSms(p.name, next.reason ?? "", p.code), true);
+          run("INSERT INTO alert_sends (request_id, address, checkin_id, level) VALUES (?, ?, ?, ?)",
+            String(res.requestId ?? ""), cg.address, row.id, notify);
+        });
       }
       if (next.state === "unreached") log(p.id, "alert", `No caregiver confirmed yet. ${p.child_name}, please call ${p.name}.`);
     }
@@ -250,6 +254,24 @@ export async function onUssd(cb: UssdCallback) {
   if (!ANSWERS[key]) return reply(`Bhul number.\n${checkinMenu(p.name)}`, "mt-cont");
   await reply(REPLY[key], "mt-fin"); // answer the handset first: USSD sessions time out in seconds
   return answer(p, key, "USSD");
+}
+
+/** SMS delivery report. If an alert could not reach a caregiver (phone off, dead number), try the next one now. */
+export async function onDeliveryReport(r: { requestId: string; destinationAddress: string; deliveryStatus: string }) {
+  // Only reports for alerts we actually sent count: the report carries no applicationId.
+  const sent = one<{ id: number; checkin_id: number; level: number; address: string }>(
+    "SELECT * FROM alert_sends WHERE request_id = ? AND address = ? ORDER BY id DESC LIMIT 1", r.requestId, A.toTel(r.destinationAddress));
+  if (!sent) return;
+  const status = r.deliveryStatus.toUpperCase();
+  run("UPDATE alert_sends SET status = ? WHERE id = ?", status, sent.id);
+  const row = one<CheckinRow>("SELECT * FROM checkins WHERE id = ?", sent.checkin_id)!;
+  const next = onDeliveryReportRule(row, sent.level, status, now());
+  if (next === row) return;
+  save(row.id, next);
+  const p = one<Parent>("SELECT * FROM parents WHERE id = ?", row.parent_id)!;
+  const cg = one<Caregiver>("SELECT * FROM caregivers WHERE parent_id = ? AND address = ?", p.id, sent.address);
+  log(p.id, "alert", `The alert could not reach ${cg?.name ?? "a caregiver"} (${status.toLowerCase()}, phone off?). Trying the next person now.`);
+  await sweep();
 }
 
 export function onSubscription(cb: { subscriberId: string; status: string }) {

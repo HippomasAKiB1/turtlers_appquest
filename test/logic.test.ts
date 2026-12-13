@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseSms, onAnswer, onTick, checkinMenu, alertSms, type Checkin } from "../src/logic.ts";
+import { parseSms, onAnswer, onTick, onDeliveryReport, checkinMenu, alertSms, type Checkin } from "../src/logic.ts";
 
 const t = { noAnswerMs: 1000, escalateMs: 500 };
 const waiting = (due = 1000): Checkin => ({ state: "waiting", level: -1, due_at: due, reason: null });
@@ -51,4 +51,16 @@ test("USSD/SMS text stays ASCII and within 160 chars", () => {
     assert.ok(s.length <= 160, s);
     assert.match(s, /^[\x00-\x7F]*$/);
   }
+});
+
+test("an undelivered alert moves to the next caregiver now, not after the wait", () => {
+  const alert: Checkin = { state: "alert", level: 0, due_at: 5000, reason: "No answer" };
+  const moved = onDeliveryReport(alert, 0, "UNDELIVERABLE", 1200);
+  assert.equal(moved.due_at, 1200);
+  assert.deepEqual(onTick(moved, 1200, 2, t), { next: { ...alert, level: 1, due_at: 1700 }, notify: 1 });
+  // Only a final failure, for the caregiver we are waiting on, while the alert is still open.
+  assert.equal(onDeliveryReport(alert, 0, "DELIVERED", 1200), alert);
+  assert.equal(onDeliveryReport(alert, 0, "ACCEPTED", 1200), alert);
+  assert.equal(onDeliveryReport({ ...alert, level: 1 }, 0, "EXPIRED", 1200).due_at, 5000);
+  assert.equal(onDeliveryReport({ ...alert, state: "resolved" }, 0, "REJECTED", 1200).due_at, 5000);
 });

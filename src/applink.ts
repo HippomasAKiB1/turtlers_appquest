@@ -73,11 +73,12 @@ export const mask = (tel: string) => {
   return b.length <= 6 ? "tel:***" : `tel:${b.slice(0, 3)}***${b.slice(-3)}`;
 };
 
-export function sendSms(to: string[], message: string) {
+/** `report`: ask for a delivery report (only where we act on it: alerts). */
+export function sendSms(to: string[], message: string, report = false) {
   const dest = to.map(toTel);
   // tel:all would text every subscriber; this app only ever writes to named people.
   if (dest.some((d) => d.toLowerCase() === "tel:all")) throw new Error("[applink] tel:all broadcast is not allowed");
-  return post("sms", { version: "1.0", message, destinationAddresses: dest });
+  return post("sms", { version: "1.0", message, destinationAddresses: dest, ...(report && { deliveryStatusRequest: "1" }) });
 }
 
 export const sendUssd = (sessionId: string, to: string, message: string, op: "mt-init" | "mt-cont" | "mt-fin") =>

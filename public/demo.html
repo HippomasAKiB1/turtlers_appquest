@@ -35,6 +35,9 @@
   .keys .end { background: #8C2B24; }
   .quick { display: grid; gap: 8px; margin-top: 14px; }
   .quick button { background: #3B4359; color: #E8ECF4; font-size: 13px; padding: 9px 8px; justify-self: stretch; }
+  .quick [data-sms=power] { background: transparent; color: #B9C1D4; border: 1px solid #4A536B; }
+  .handset.off .lcd { background: #262D20; color: transparent; }
+  .handset.off .quick [data-sms=power] { color: var(--turmeric); border-color: var(--turmeric); }
 
   iframe { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
   .wire { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 0 24px 24px; }
@@ -73,7 +76,7 @@
       <div class="handset" id="ph-rahim">
         <div class="op">banglalink</div>
         <div class="lcd"><div class="head"></div><div class="body"></div><div class="input"></div></div>
-        <div class="quick"><button data-sms="join">SMS: BA JOIN code Rahim</button><button data-sms="ok">SMS: BA OK code</button></div>
+        <div class="quick"><button data-sms="join">SMS: BA JOIN code Rahim</button><button data-sms="ok">SMS: BA OK code</button><button data-sms="power" aria-pressed="false">Switch phone off</button></div>
       </div>
     </div>
     <div>
@@ -81,7 +84,7 @@
       <div class="handset" id="ph-shila">
         <div class="op">banglalink</div>
         <div class="lcd"><div class="head"></div><div class="body"></div><div class="input"></div></div>
-        <div class="quick"><button data-sms="join">SMS: BA JOIN code Shila</button><button data-sms="ok">SMS: BA OK code</button></div>
+        <div class="quick"><button data-sms="join">SMS: BA JOIN code Shila</button><button data-sms="ok">SMS: BA OK code</button><button data-sms="power" aria-pressed="false">Switch phone off</button></div>
       </div>
     </div>
   </div>
@@ -138,7 +141,8 @@ function draw() {
   }).join("");
   $("#in").innerHTML = state.inbound.slice(-9).reverse().map((e) => {
     const b = e.body;
-    return `<li>${e.route} ${b.ussdOperation ?? ""} from ${b.sourceAddress} "${esc(b.message)}"</li>`;
+    if (b.deliveryStatus) return `<li>${e.route} <span class="bad">${esc(b.deliveryStatus)}</span> for ${esc(b.destinationAddress)}</li>`;
+    return `<li>${e.route} ${b.ussdOperation ?? ""} from ${esc(b.sourceAddress)} "${esc(b.message)}"</li>`;
   }).join("");
 }
 
@@ -150,6 +154,8 @@ async function refresh() {
   for (const o of arrived) {
     for (const p of Object.values(phones)) {
       if (o.body.destinationAddress === p.addr || o.body.destinationAddresses?.includes(p.addr)) {
+        // A switched-off phone never rings: the network sends a delivery report instead.
+        if (p.off) { if (o.body.deliveryStatusRequest === "1") setTimeout(() => post("/api/demo/phone", { type: "report", from: p.addr }).then(refresh), 1200); continue; }
         p.el.classList.remove("ring"); void p.el.offsetWidth; p.el.classList.add("ring");
         clearTimeout(p.t); p.t = setTimeout(() => p.el.classList.remove("ring"), 1500);
       }
@@ -194,6 +200,13 @@ $("#ph-parent .keys").addEventListener("click", async (e) => {
 for (const p of [phones.rahim, phones.shila]) {
   p.el.addEventListener("click", async (e) => {
     const kind = e.target.dataset?.sms;
+    if (kind === "power") {
+      p.off = !p.off;
+      p.el.classList.toggle("off", p.off);
+      e.target.setAttribute("aria-pressed", String(p.off));
+      e.target.textContent = p.off ? "Switch phone on" : "Switch phone off";
+      return;
+    }
     if (!kind || !state.parent) return;
     const message = kind === "join" ? `BA JOIN ${state.parent.code} ${p.name}` : `BA OK ${state.parent.code}`;
     await post("/api/demo/phone", { type: "sms", from: p.addr, message });

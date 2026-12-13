@@ -66,6 +66,15 @@ export function onTick(c: Checkin, now: number, caregivers: number, t: Timings):
   return { next: { ...c, level, due_at: now + t.escalateMs }, notify: level };
 }
 
+// Final failure states of an SMS delivery report. ACCEPTED/UNKNOWN are not failures.
+const UNDELIVERED = new Set(["UNDELIVERABLE", "EXPIRED", "REJECTED", "DELETED"]);
+
+/** The alert SMS to caregiver `level` came back with a delivery report. A phone that is off should not cost the wait. */
+export function onDeliveryReport(c: Checkin, level: number, status: string, now: number): Checkin {
+  if (c.state !== "alert" || c.level !== level || !UNDELIVERED.has(status)) return c;
+  return { ...c, due_at: Math.min(c.due_at, now) };
+}
+
 export function alertSms(parent: string, reason: string, code: string): string {
   const head = reason === "SOS" ? "Bhalo Achi SOS" : reason === "No answer" ? "Bhalo Achi" : "Bhalo Achi ALERT";
   const what = reason === "No answer" ? "did not answer today" : `pressed ${reason}`;

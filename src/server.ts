@@ -46,7 +46,7 @@ const ourPassword = (s: string) => timingSafeEqual(sha(s), sha(process.env.APPLI
  * Callback bodies are unauthenticated JSON from the internet. Returns null for anything we must
  * ignore: wrong source IP, bad JSON, someone else's applicationId or password, missing fields, a redelivery.
  */
-async function callback(req: http.IncomingMessage, path: string, fields: string[]) {
+async function callback(req: http.IncomingMessage, path: string, fields: string[], key = (b: Record<string, unknown>) => str(b.requestId)) {
   const drop = (why: string) => (console.warn(`[bhalo-achi] ignored ${path}: ${why}`), null); // never log the body
   if (CALLBACK_IPS.size && !CALLBACK_IPS.has(ip(req))) return drop("source IP not allowed");
   let b: Record<string, unknown>;
@@ -54,7 +54,7 @@ async function callback(req: http.IncomingMessage, path: string, fields: string[
   if (str(b.applicationId) && b.applicationId !== APP_ID) return drop("other applicationId");
   if (typeof b.password === "string" && !ourPassword(b.password)) return drop("wrong password");
   for (const f of fields) if (!str(b[f])) return drop(`missing ${f}`);
-  if (!firstTime(str(b.requestId))) return drop("duplicate requestId");
+  if (!firstTime(key(b))) return drop("duplicate");
   return b;
 }
 
@@ -89,6 +89,11 @@ async function route(req: http.IncomingMessage, res: http.ServerResponse) {
   if (post && path === "/applink/ussd") {
     const b = await callback(req, path, ["sourceAddress", "sessionId", "ussdOperation"]);
     return ack(res, b && (() => S.onUssd({ sourceAddress: str(b.sourceAddress), message: str(b.message), sessionId: str(b.sessionId), ussdOperation: str(b.ussdOperation) })));
+  }
+  if (post && path === "/applink/sms-report") {
+    // Delivery report: no applicationId in the payload, so it only acts on requestIds we stored at send time.
+    const b = await callback(req, path, ["requestId", "destinationAddress", "deliveryStatus"], (x) => `${str(x.requestId)}:${str(x.deliveryStatus)}`);
+    return ack(res, b && (() => S.onDeliveryReport({ requestId: str(b.requestId), destinationAddress: str(b.destinationAddress), deliveryStatus: str(b.deliveryStatus) })));
   }
   if (post && path === "/applink/subscription") {
     // Carries our API password: never log this body.
@@ -135,7 +140,15 @@ async function route(req: http.IncomingMessage, res: http.ServerResponse) {
     // Build the exact payload Applink would POST, then run it through the real callback handlers.
     const b = await readJson(req);
     const base = { version: "1.0", applicationId: APP_ID, sourceAddress: str(b.from), requestId: randomUUID().replace(/-/g, "") };
-    if (b.type === "sms") {
+    if (b.type === "report") {
+      // Phone switched off: the network reports our latest alert to it as undeliverable.
+      const sent = one<{ request_id: string; address: string }>("SELECT request_id, address FROM alert_sends WHERE address = ? ORDER BY id DESC LIMIT 1", str(b.from));
+      if (sent) {
+        const body = { destinationAddress: sent.address, timeStamp: new Date().toISOString().replace(/\D/g, "").slice(0, 14), requestId: sent.request_id, deliveryStatus: "UNDELIVERABLE" };
+        inboundLog.push({ at: Date.now(), route: "/applink/sms-report", body });
+        await S.onDeliveryReport(body);
+      }
+    } else if (b.type === "sms") {
       const body = { ...base, message: str(b.message), encoding: "0" };
       inboundLog.push({ at: Date.now(), route: "/applink/sms", body });
       await S.onSms(body);

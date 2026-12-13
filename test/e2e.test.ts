@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
+import { DatabaseSync } from "node:sqlite";
 
 const MOCK = process.env.APPLINK_MOCK ?? join(homedir(), ".claude/plugins/cache/applink/applink/1.0.0/scripts/mock-applink.mjs");
 const MP = 41000 + Math.floor(Math.random() * 1000), SP = MP + 1000;
@@ -49,7 +50,7 @@ before(async () => {
     .map(([k, v]) => [k, String(v).replace("127.0.0.1:8089", `127.0.0.1:${MP}`)]));
   kids.push(spawn(process.execPath, ["src/server.ts"], {
     stdio: ["ignore", "ignore", "inherit"],
-    env: { ...process.env, ...demo, PORT: String(SP), DB_PATH: join(dir, "e2e.db"), NO_ANSWER_MS: "300", ESCALATE_MS: "300" },
+    env: { ...process.env, ...demo, PORT: String(SP), DB_PATH: join(dir, "e2e.db"), NO_ANSWER_MS: "300", ESCALATE_MS: "2500" },
   }));
   await until(() => get(`${M}/__report`).then(() => true), "mock");
   await until(() => get(`${S}/api/demo/state`).then(() => true), "server");
@@ -88,6 +89,31 @@ test("parent presses 3 on the USSD push: first caregiver alerted, BA OK closes i
   const cur = (await dash()).current;
   assert.equal(cur.state, "resolved");
   assert.equal(cur.closed_by, "Rahim");
+});
+
+test("delivery report: Rahim's phone is off, so Shila is alerted at once, not after the wait", async () => {
+  await post(`/api/p/${token}/checkin`, {});
+  await phone(parent, "ussd", "9", { op: "mo-cont", sessionId: "e2e-2" });
+  await until(async () => (await smsTo(RAHIM)).filter((m) => m.includes("SOS")).length === 1, "SOS to Rahim");
+  const sent = await outbound();
+  assert.equal(sent.findLast((o) => o.service === "sms-send")?.body.deliveryStatusRequest, "1", "alerts ask for a delivery report");
+
+  // The requestId Applink gave us for that SMS, as we stored it.
+  const db = new DatabaseSync(join(dir, "e2e.db"), { readOnly: true });
+  const { request_id } = db.prepare("SELECT request_id FROM alert_sends WHERE address = ? ORDER BY id DESC LIMIT 1").get(RAHIM) as { request_id: string };
+  db.close();
+  const report = { destinationAddress: RAHIM, timeStamp: "20261214090000", requestId: request_id, deliveryStatus: "UNDELIVERABLE" };
+  const t0 = Date.now();
+  for (let i = 0; i < 2; i++) { // redelivered report must count once
+    const r = await fetch(`${S}/applink/sms-report`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(report) });
+    assert.equal((await r.json()).statusCode, "S1000");
+  }
+  await until(async () => (await smsTo(SHILA)).some((m) => m.includes("SOS")), "SOS to Shila", 2000);
+  assert.ok(Date.now() - t0 < 2000, "did not wait for the 2.5 s escalation timer");
+  const events = (await dash()).events.map((e: { text: string }) => e.text);
+  assert.equal(events.filter((t: string) => t.includes("could not reach Rahim")).length, 1);
+  await phone(SHILA, "sms", `BA OK ${code}`);
+  assert.equal((await dash()).current.closed_by, "Shila");
 });
 
 test("silence is the alarm: no answer escalates Rahim, then Shila, then unreached", async () => {
