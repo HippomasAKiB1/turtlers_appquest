@@ -36,7 +36,7 @@ async function safely(pid: number, what: string, fn: () => Promise<unknown>) {
     await fn();
   } catch (e) {
     log(pid, "system", `${what} failed: ${(e as Error).message}`);
-    console.error(`[bhalo-achi] ${what}:`, (e as Error).message);
+    console.error(`[bhalo-achen] ${what}:`, (e as Error).message);
   }
 }
 const sms = (pid: number, to: string[], text: string) =>
@@ -118,7 +118,7 @@ export async function startCheckin(p: Parent) {
     p.id, dhakaDay(t), sessionId, t + T.noAnswerMs, t);
   log(p.id, "checkin", `Morning check-in sent to ${p.name} (${CHANNEL.toUpperCase()}).`);
   if (sessionId) await safely(p.id, "USSD push", () => A.sendUssd(sessionId, p.subscriber_id, checkinMenu(p.name), "mt-init"));
-  else await sms(p.id, [p.subscriber_id], `Bhalo Achi? ${p.name}, reply BA 1 bhalo achi, BA 2 oshudh lagbe, BA 3 shorir kharap, BA 9 SOS`);
+  else await sms(p.id, [p.subscriber_id], `Bhalo Achen? ${p.name}, reply BA 1 bhalo achi, BA 2 oshudh lagbe, BA 3 shorir kharap, BA 9 SOS`);
 }
 
 async function answer(p: Parent, code: string, via: string) {
@@ -134,7 +134,7 @@ async function answer(p: Parent, code: string, via: string) {
   save(row.id, next, next.state === "resolved" ? p.name : null);
   log(p.id, "answer", `${p.name} pressed ${code}: ${ANSWERS[code]} (${via}).`);
   if (next.state === "resolved" && row.state !== "resolved") {
-    await sms(p.id, notified(p.id, row.level), `Bhalo Achi: ${p.name} just answered "fine". No need to go. Thank you!`);
+    await sms(p.id, notified(p.id, row.level), `Bhalo Achen: ${p.name} just answered "fine". No need to go. Thank you!`);
   }
   if (next.state === "alert") await sweep();
 }
@@ -193,7 +193,7 @@ function guessing(from: string) {
 const wrongCode = (from: string) => wrongCodes.set(from, [...(wrongCodes.get(from) ?? []), now()]);
 const MAX_CAREGIVERS = 5;
 
-const HELP = `Bhalo Achi: family members text BA JOIN <family code> <your name> to ${SHORTCODE}. Parents: BA 1 fine, BA 2 medicine, BA 3 unwell, BA 9 SOS.`;
+const HELP = `Bhalo Achen: family members text BA JOIN <family code> <your name> to ${SHORTCODE}. Parents: BA 1 fine, BA 2 medicine, BA 3 unwell, BA 9 SOS.`;
 
 export async function onSms(cb: SmsCallback) {
   const from = A.toTel(cb.sourceAddress);
@@ -209,16 +209,16 @@ export async function onSms(cb: SmsCallback) {
     const p = parentByCode(cmd.code);
     if (!p || p.subscriber_id === from) {
       wrongCode(from);
-      return sms(0, [from], `Bhalo Achi: family code ${cmd.code} not found. Check the code and try again.`);
+      return sms(0, [from], `Bhalo Achen: family code ${cmd.code} not found. Check the code and try again.`);
     }
     const already = one("SELECT 1 FROM caregivers WHERE parent_id = ? AND address = ?", p.id, from);
     if (!already && caregiversOf(p.id).length >= MAX_CAREGIVERS) {
-      return sms(p.id, [from], `Bhalo Achi: ${p.name} already has ${MAX_CAREGIVERS} family members signed up. Ask one to text BA STOP first.`);
+      return sms(p.id, [from], `Bhalo Achen: ${p.name} already has ${MAX_CAREGIVERS} family members signed up. Ask one to text BA STOP first.`);
     }
     const name = cmd.name || `Caregiver ${from.slice(-3)}`;
     run("INSERT OR IGNORE INTO caregivers (parent_id, address, name, joined_at) VALUES (?, ?, ?, ?)", p.id, from, name, now());
     log(p.id, "join", `${name} joined as caregiver #${caregiversOf(p.id).length}.`);
-    return sms(p.id, [from], `Bhalo Achi: thank you ${name}. We will SMS you ONLY if ${p.name} needs help. Reply BA STOP to leave.`);
+    return sms(p.id, [from], `Bhalo Achen: thank you ${name}. We will SMS you ONLY if ${p.name} needs help. Reply BA STOP to leave.`);
   }
 
   if (cmd.kind === "ok") {
@@ -227,18 +227,18 @@ export async function onSms(cb: SmsCallback) {
     if (!p || !cg) { wrongCode(from); return sms(0, [from], HELP); }
     const row = latest(p.id);
     if (!row || (row.state !== "alert" && row.state !== "unreached")) {
-      return sms(p.id, [from], `Bhalo Achi: thanks ${cg.name}, nothing is open for ${p.name} right now.`);
+      return sms(p.id, [from], `Bhalo Achen: thanks ${cg.name}, nothing is open for ${p.name} right now.`);
     }
     save(row.id, { ...row, state: "resolved" }, cg.name);
     log(p.id, "ack", `${cg.name} is checking on ${p.name}. Alert closed.`);
     const others = notified(p.id, row.level).filter((a) => a !== from);
-    return sms(p.id, others, `Bhalo Achi: ${cg.name} is checking on ${p.name}. No need to go.`);
+    return sms(p.id, others, `Bhalo Achen: ${cg.name} is checking on ${p.name}. No need to go.`);
   }
 
   if (cmd.kind === "leave") {
     for (const cg of all<Caregiver>("SELECT * FROM caregivers WHERE address = ?", from)) log(cg.parent_id, "join", `${cg.name} left.`);
     run("DELETE FROM caregivers WHERE address = ?", from);
-    return sms(0, [from], "Bhalo Achi: you will not get any more alerts. Thank you.");
+    return sms(0, [from], "Bhalo Achen: you will not get any more alerts. Thank you.");
   }
 
   return sms(0, [from], HELP);
@@ -259,7 +259,7 @@ export async function onUssd(cb: UssdCallback) {
     safely(p?.id ?? 0, "USSD reply", () => A.sendUssd(cb.sessionId, cb.sourceAddress, msg, op));
   for (const [k, v] of ussdStage) if (now() - v.at > 120_000) ussdStage.delete(k);
 
-  if (!p || p.status !== "active") return reply("Bhalo Achi: this number is not signed up. Ask your family to join you.", "mt-fin");
+  if (!p || p.status !== "active") return reply("Bhalo Achen: this number is not signed up. Ask your family to join you.", "mt-fin");
   if (cb.ussdOperation === "mo-init") return reply(dialInMenu(p.name), "mt-cont");
 
   const key = cb.message.trim();

@@ -13,7 +13,7 @@ export const ANSWERS: Record<string, string> = {
 
 // USSD screens are plain ASCII, < 160 chars.
 export const checkinMenu = (name: string) =>
-  `Bhalo Achi? ${name}\n1 Bhalo achi\n2 Oshudh lagbe\n3 Shorir kharap\n9 SOS`.slice(0, 160);
+  `Bhalo Achen? ${name}\n1 Bhalo achi\n2 Oshudh lagbe\n3 Shorir kharap\n9 SOS`.slice(0, 160);
 export const dialInMenu = (name: string) => `${checkinMenu(name)}\n0 Service bondho`.slice(0, 160);
 
 export type Sms =
@@ -86,7 +86,7 @@ export function onDeliveryReport(c: Checkin, level: number, status: string, now:
 }
 
 export function alertSms(parent: string, reason: string, code: string): string {
-  const head = reason === "SOS" ? "Bhalo Achi SOS" : reason === "No answer" ? "Bhalo Achi" : "Bhalo Achi ALERT";
+  const head = reason === "SOS" ? "Bhalo Achen SOS" : reason === "No answer" ? "Bhalo Achen" : "Bhalo Achen ALERT";
   const what = reason === "No answer" ? "did not answer today" : `pressed ${reason}`;
   return `${head}: ${parent} ${what}. Please check on them. Reply BA OK ${code}`;
 }

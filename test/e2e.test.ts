@@ -77,7 +77,7 @@ test("sign-up with OTP consent, then two family members join by SMS", async () =
 test("parent presses 3 on the USSD push: first caregiver alerted, BA OK closes it", async () => {
   await post(`/api/p/${token}/checkin`, {});
   const push = await until(async () => (await outbound()).findLast((o) => o.service === "ussd-send" && o.body.ussdOperation === "mt-init"), "USSD push");
-  assert.match(push.body.message ?? "", /Bhalo achi/i);
+  assert.match(push.body.message ?? "", /^Bhalo Achen\? Rokeya/);
 
   await phone(parent, "ussd", "3", { op: "mo-cont", sessionId: "e2e-1" });
   const alert = await until(async () => (await smsTo(RAHIM)).find((m) => m.includes("ALERT")), "alert to Rahim");

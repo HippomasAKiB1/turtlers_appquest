@@ -1,4 +1,4 @@
-# Submission kit — Bhalo Achi? (AppQuest 2.0)
+# Submission kit — Bhalo Achen? (AppQuest 2.0)
 
 ## 1. Approval emails (send today, from the Team Lead's registered email)
 
@@ -29,7 +29,7 @@ Both go to `support@applink.com.bd`. Fill the [brackets] first.
 >
 > - Team: [Team name]
 > - Application name: [name in portal]
-> - Project title: Bhalo Achi? — a daily check-in for parents who live alone
+> - Project title: Bhalo Achen? — a daily check-in for parents who live alone
 > - APIs requested: USSD, SMS, OTP, Subscription (Tk 2/day)
 >
 > We have a few questions so we can configure the app correctly:
@@ -42,29 +42,29 @@ Both go to `support@applink.com.bd`. Fill the [brackets] first.
 > Thank you,
 > [Team Lead name], Team Lead, [phone]
 
-## 2. Demo video (ready): `docs/video/bhalo-achi-demo.mp4`
+## 2. Demo video (ready): `docs/video/bhalo-achen-demo.mp4`
 
 83 seconds, 1440×900, English captions, no sound. It is recorded by a script, so it is the same every time:
 
 ```bash
 npm i --no-save playwright          # only for recording; not an app dependency
 node docs/video/record.mjs --rehearse
-node docs/video/record.mjs          # then convert: ffmpeg -i docs/video/out/bhalo-achi-demo.webm -c:v libx264 -pix_fmt yuv420p -crf 20 docs/video/bhalo-achi-demo.mp4
+node docs/video/record.mjs          # then convert: ffmpeg -i docs/video/out/bhalo-achen-demo.webm -c:v libx264 -pix_fmt yuv420p -crf 20 docs/video/bhalo-achen-demo.mp4
 ```
 
 The script starts its own fresh Applink mock and server, so nothing needs to be running. Set `APPLINK_MOCK` to the mock's path if it is not in the default plugin location. **Re-record during the day:** the current take was made just after midnight, so the dashboard shows check-in times like "0:13". The script prints a `cue` line with the time of every caption: use those to time the voice-over instead of the estimates below.
 
-**Voice-over: recommended.** The portal asks for an English video, and judges may expect narration. A human voice beats a robot one. Speak over the MP4, timed to the captions:
+**Voice-over: recommended.** The portal asks for an English video, and judges may expect narration. A human voice beats a robot one. Speak over the MP4, timed to the captions (times from the recorder's cue sheet):
 
 | Time | On screen | Say |
 |---|---|---|
-| 0:00–0:07 | Title card | "Rokeya lives alone. Her son works in Dubai. If she falls on a Tuesday, who finds out before Friday?" |
-| 0:07–0:26 | Sign-up form and OTP | "Her son signs her up together with her. The Applink OTP goes to her own phone, so entering it proves she agrees to two taka a day." |
-| 0:26–0:35 | Rahim and Shila join | "Neighbours join by texting her family code. Any phone, no app." |
-| 0:35–0:48 | USSD menu, she presses 1, dashboard green | "Every morning Applink pushes one question to her phone. She presses one. Her son sees she is fine, without a call." |
-| 0:48–1:10 | Rahim's phone off, silent morning, alert jumps to Shila | "Another morning, no answer. Silence is the alarm. Rahim's phone is off, and Applink's delivery report says so, so Shila is alerted at once." |
-| 1:10–1:16 | Shila replies BA OK | "Shila replies OK. The family knows help is on the way." |
-| 1:16–1:23 | Applink log, every call OK, end card | "USSD, SMS, OTP and Subscription on Applink. Every call accepted. Bhalo Achi?" |
+| 0:00–0:08 | Title card | "Rokeya lives alone. Her son works in Dubai. If she falls on a Tuesday, who finds out before Friday?" |
+| 0:08–0:26 | Sign-up form and OTP | "Her son signs her up together with her. The Applink OTP goes to her own phone, so entering it proves she agrees to two taka a day." |
+| 0:26–0:32 | Rahim and Shila join | "Neighbours join by texting her family code. Any phone, no app." |
+| 0:32–0:43 | USSD menu, she presses 1, dashboard green | "Every morning Applink pushes one question to her phone. She presses one. Her son sees she is fine, without a call." |
+| 0:43–1:05 | Rahim's phone off, silent morning, alert jumps to Shila | "Another morning, no answer. Silence is the alarm. Rahim's phone is off, and Applink's delivery report says so, so Shila is alerted at once." |
+| 1:05–1:12 | Shila replies BA OK | "Shila replies OK. The family knows help is on the way." |
+| 1:12–1:23 | Applink log, every call OK, end card | "USSD, SMS, OTP and Subscription on Applink. Every call accepted. Bhalo Achen?" |
 
 ## 3. Before you submit
 

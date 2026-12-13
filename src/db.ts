@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 
 mkdirSync("data", { recursive: true });
-export const db = new DatabaseSync(process.env.DB_PATH ?? "data/bhalo-achi.db");
+export const db = new DatabaseSync(process.env.DB_PATH ?? "data/bhalo-achen.db");
 
 db.exec(`
 PRAGMA journal_mode = WAL;

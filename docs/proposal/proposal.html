@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Bhalo Achi? — AppQuest 2.0 proposal</title>
+<title>Bhalo Achen? — AppQuest 2.0 proposal</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=VT323&display=swap">
 <style>
   @page { size: A4; margin: 0; }
@@ -49,11 +49,11 @@
   </div>
   <div class="row">
     <div style="flex:1">
-      <h1>Bhalo Achi?</h1>
-      <p class="big">A daily "are you okay?" for parents who live alone. It works on any Banglalink phone, including basic button phones, and silence is the alarm.</p>
+      <h1>Bhalo Achen?</h1>
+      <p class="big">"Bhalo achen?" is how you ask an elder "Are you well?" in Bangla. A daily "are you okay?" for parents who live alone. It works on any Banglalink phone, including basic button phones, and silence is the alarm.</p>
       <p>Every morning the parent gets one USSD question and presses a key. If they say they need help, or do not answer at all, a neighbour who agreed to help gets an SMS. Their child, often in Dhaka or abroad, sees it all live on a web dashboard. The parent needs no smartphone, no app and no internet.</p>
     </div>
-    <div class="phone"><div class="lcd">Bhalo Achi? Rokeya
+    <div class="phone"><div class="lcd">Bhalo Achen? Rokeya
 1 Bhalo achi
 2 Oshudh lagbe
 3 Shorir kharap
@@ -69,7 +69,7 @@
     <tr><th>Members</th><td class="fill">[Name, role] · [Name, role] · [Name, role]</td></tr>
     <tr><th>Code</th><td>github.com/HippomasAKiB1/turtlers_appquest</td></tr>
   </table>
-  <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P1 · Project and team</span></footer>
+  <footer><span>Bhalo Achen? · AppQuest 2.0</span><span>P1 · Project and team</span></footer>
 </section>
 
 <!-- P2 -->
@@ -77,7 +77,7 @@
   <div class="kicker">P2</div>
   <h2>Executive summary</h2>
   <p class="big">Many elderly Bangladeshis now live alone while their children work in another city or another country. When something goes wrong at home, the first person to know is often whoever happens to call that evening.</p>
-  <p>Bhalo Achi? turns one keypress a day into a safety net. Each morning the parent's phone shows a USSD menu: <b>1</b> fine, <b>2</b> needs medicine, <b>3</b> unwell, <b>9</b> SOS. A "1" turns the family dashboard green. Any other answer, or no answer within the grace period, sends an SMS to the first caregiver who opted in, usually a neighbour. If they do not reply <code>BA OK</code>, the next caregiver gets an SMS.</p>
+  <p>Bhalo Achen? turns one keypress a day into a safety net. Each morning the parent's phone shows a USSD menu: <b>1</b> fine, <b>2</b> needs medicine, <b>3</b> unwell, <b>9</b> SOS. A "1" turns the family dashboard green. Any other answer, or no answer within the grace period, sends an SMS to the first caregiver who opted in, usually a neighbour. If they do not reply <code>BA OK</code>, the next caregiver gets an SMS.</p>
   <h3>Why it is different</h3>
   <ul>
     <li><b>Silence is the signal.</b> Most safety apps need the person in trouble to act. Here, doing nothing raises the alarm, which is when it matters most.</li>
@@ -89,7 +89,7 @@
   <p>Tk 2 a day on the parent's Banglalink line, paid in practice by children who already top up that line from Dhaka or abroad. It gives Banglalink a reason to keep the parent's SIM active and its balance topped up.</p>
   <h3>What exists today</h3>
   <p>A working product on four Applink APIs: USSD, SMS, OTP and Subscription. It includes web sign-up, a live family dashboard, the escalation engine, and unit and end-to-end tests that run on every push. Every request passes Applink's validating mock. The next step is Applink's production approval.</p>
-  <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P2 · Executive summary</span></footer>
+  <footer><span>Bhalo Achen? · AppQuest 2.0</span><span>P2 · Executive summary</span></footer>
 </section>
 
 <!-- P3 -->
@@ -114,7 +114,7 @@
     <li>Banglalink serves about 38 million subscribers, roughly one in five mobile connections in the country.<span class="src"> (BTRC subscriber data, 2026)</span></li>
   </ul>
   <p>The gap: no one notices when an older person living alone has a quiet, silent morning. And the channel that reaches everyone, USSD and SMS on a basic phone, is not being used to watch for it.</p>
-  <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P3 · Problem statement</span></footer>
+  <footer><span>Bhalo Achen? · AppQuest 2.0</span><span>P3 · Problem statement</span></footer>
 </section>
 
 <!-- P4 -->
@@ -123,7 +123,7 @@
   <h2>The solution: one question every morning, and a plan when there is no answer</h2>
   <div style="margin-bottom:6mm">
     <div class="edge" style="margin-bottom:5mm"><b>Pressed 1.</b> The dashboard turns green and says "Rokeya Begum is fine today." Nothing else happens. The family has peace of mind without making a call.</div>
-    <div class="edge alert" style="margin-bottom:5mm"><b>Pressed 2, 3 or 9.</b> The first caregiver gets an SMS within seconds, e.g. <i>"Bhalo Achi ALERT: Rokeya Begum pressed Shorir kharap (unwell). Please check on them. Reply BA OK 4384"</i>.</div>
+    <div class="edge alert" style="margin-bottom:5mm"><b>Pressed 2, 3 or 9.</b> The first caregiver gets an SMS within seconds, e.g. <i>"Bhalo Achen ALERT: Rokeya Begum pressed Shorir kharap (unwell). Please check on them. Reply BA OK 4384"</i>.</div>
     <div class="edge wait"><b>No answer.</b> After a grace period (2 hours by default), the first caregiver gets an SMS. If they do not reply within 30 minutes, the next one does. If Applink reports the SMS undeliverable (phone off), the next one is asked at once. The dashboard tells the child to call.</div>
   </div>
   <h3>Who does what</h3>
@@ -141,7 +141,7 @@
     <li><b>Early warning, not only alarms.</b> The dashboard spots patterns across the week, e.g. "Rokeya asked for medicine 2 times this week", so the family can act before it becomes an emergency.</li>
     <li><b>Easy to stop.</b> Option 0 on the parent's own menu unsubscribes, and so does a button on the dashboard. Caregivers leave with <code>BA STOP</code>.</li>
   </ul>
-  <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P4 · Proposed solution</span></footer>
+  <footer><span>Bhalo Achen? · AppQuest 2.0</span><span>P4 · Proposed solution</span></footer>
 </section>
 
 <!-- P5 -->
@@ -167,7 +167,7 @@
   </ul>
   <h3>Testing</h3>
   <p>Unit tests cover the rules. An end-to-end suite runs the real server against Applink's official mock (sign-up, joins, an "unwell" answer, a phone that is off, a silent morning, forged callbacks) and fails if the mock rejects any request. GitHub Actions runs both on every push. We applied Applink's review checklist and an AI-assisted security review.</p>
-  <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P5 · Technical implementation</span></footer>
+  <footer><span>Bhalo Achen? · AppQuest 2.0</span><span>P5 · Technical implementation</span></footer>
 </section>
 
 <!-- P6 -->
@@ -186,14 +186,14 @@
     <b>OTP</b><span><code>/otp/request</code> sends a code to the parent's phone. Together, they enter it, and <code>/otp/verify</code> activates the subscription.</span>
     <b>SMS</b><span>Neighbours text <code>BA JOIN &lt;family code&gt; &lt;name&gt;</code>, and we confirm by SMS.</span></div>
   <h3>Flow 2: Morning check-in</h3>
-  <div class="flow"><b>USSD</b><span>mt-init: "Bhalo Achi? 1 Bhalo achi 2 Oshudh lagbe 3 Shorir kharap 9 SOS".</span>
+  <div class="flow"><b>USSD</b><span>mt-init: "Bhalo Achen? 1 Bhalo achi 2 Oshudh lagbe 3 Shorir kharap 9 SOS".</span>
     <b>Answer</b><span>mo-cont "1" → mt-fin "Dhonnobad! Bhalo thakben." → dashboard green.</span></div>
   <h3>Flow 3: Silence or a problem</h3>
   <div class="flow"><b>Trigger</b><span>A key 2, 3 or 9, or no answer by the deadline.</span>
     <b>SMS</b><span>An alert to caregiver #1, then #2 if nobody replies <code>BA OK</code>, or at once if the delivery report says #1's phone is off.</span>
     <b>Close</b><span><code>BA OK 4384</code> from a caregiver, or a late "1" from the parent. The other caregivers are told to stand down.</span></div>
   <p class="src">Questions for Applink support at go-live: whether mt-init is enabled for our app (if not, the check-in falls back to SMS), whether SMS can reach caregivers who are not subscribers, and the number-masking setting.</p>
-  <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P6 · Applink integration</span></footer>
+  <footer><span>Bhalo Achen? · AppQuest 2.0</span><span>P6 · Applink integration</span></footer>
 </section>
 
 <!-- P7 -->
@@ -218,25 +218,25 @@
     <tr><th style="width:18mm">Month</th><th>Milestone</th></tr>
     <tr><td>1</td><td>Live on Applink production. A 50-family pilot in one district with friends and families, checking timings and wording.</td></tr>
     <tr><td>2</td><td>Bangla-script dashboard. SMS/email alert to the child when no caregiver answers. Warning to the child before a low balance stops the subscription.</td></tr>
-    <tr><td>3</td><td>Expat channel: Bangladeshi expat community groups and remittance agents, with an Eid campaign "Gift Amma a Bhalo Achi".</td></tr>
+    <tr><td>3</td><td>Expat channel: Bangladeshi expat community groups and remittance agents, with an Eid campaign: "Ask Amma every morning: Bhalo achen?".</td></tr>
     <tr><td>4</td><td>Sign-up at Banglalink retail points, in person with the parent's phone. Caregiver acknowledgement by USSD.</td></tr>
     <tr><td>5</td><td>Organisation dashboard: one view for many parents, for NGOs and care homes.</td></tr>
     <tr><td>6</td><td>5,000 active families. Roadmap: a one-off "medicine run" request paid through CaaS.</td></tr>
   </table>
   <h3>Promotion</h3>
   <p>A short story-led video ("Amma didn't press 1 today"), posts in expat community groups, co-marketing with Banglalink in its retail points and on its app, and word of mouth from caregivers, who are recruited one neighbour at a time.</p>
-  <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P7 · Business plan</span></footer>
+  <footer><span>Bhalo Achen? · AppQuest 2.0</span><span>P7 · Business plan</span></footer>
 </section>
 
 <!-- P8 -->
 <section class="page">
   <div class="kicker">P8 · Blank Page</div>
   <h2>One morning, three phones</h2>
-  <img class="shot" src="demo.png" alt="The Bhalo Achi demo: the parent's phone, a neighbour's phone with an alert SMS, and the family dashboard showing an alert">
+  <img class="shot" src="demo.png" alt="The Bhalo Achen demo: the parent's phone, a neighbour's phone with an alert SMS, and the family dashboard showing an alert">
   <p style="margin-top:5mm">This is the working product, not a mock-up. Amma pressed 3 ("unwell") on her button phone. Seconds later Rahim, two houses away, got an SMS, and her son's dashboard turned red. When Rahim replied <code>BA OK</code>, the dashboard said "Rahim is checking on Rokeya." Every request shown at the bottom of the demo was validated by Applink's official mock.</p>
   <h3>Why we are confident in this idea</h3>
-  <p>Before writing code, we compared four ideas against the AppQuest scorecard: Bhalo Achi?, a verified shop-credit ledger, a scam-number checker and a day-labour dispatcher. We dropped the ledger because digital baki books already exist and its first SMS would go to people who never opted in. The scam checker would launch with an empty database, and day-labour dispatch has close prior art. Bhalo Achi? needs only the parent and nearby caregivers on Banglalink, makes every message consented, and is built around the one thing a feature phone does better than an app: it reaches everyone.</p>
-  <footer><span>Bhalo Achi? · AppQuest 2.0</span><span>P8 · Blank Page</span></footer>
+  <p>Before writing code, we compared four ideas against the AppQuest scorecard: Bhalo Achen?, a verified shop-credit ledger, a scam-number checker and a day-labour dispatcher. We dropped the ledger because digital baki books already exist and its first SMS would go to people who never opted in. The scam checker would launch with an empty database, and day-labour dispatch has close prior art. Bhalo Achen? needs only the parent and nearby caregivers on Banglalink, makes every message consented, and is built around the one thing a feature phone does better than an app: it reaches everyone.</p>
+  <footer><span>Bhalo Achen? · AppQuest 2.0</span><span>P8 · Blank Page</span></footer>
 </section>
 
 </body>

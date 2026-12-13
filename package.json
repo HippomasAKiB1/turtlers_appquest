@@ -1,5 +1,5 @@
 {
-  "name": "bhalo-achi",
+  "name": "bhalo-achen",
   "version": "1.0.0",
   "private": true,
   "description": "Daily 'are you okay?' check-in for elderly parents on any phone, built on Applink (USSD, SMS, OTP, Subscription).",

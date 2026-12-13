@@ -1,7 +1,7 @@
-// Records the Bhalo Achi demo video. Starts its own fresh Applink mock + server.
+// Records the Bhalo Achen demo video. Starts its own fresh Applink mock + server.
 // Needs Playwright, which is not an app dependency: npm i --no-save playwright
 // node docs/video/record.mjs --rehearse   (check every selector, no video)
-// node docs/video/record.mjs              (record -> docs/video/out/bhalo-achi-demo.webm)
+// node docs/video/record.mjs              (record -> docs/video/out/bhalo-achen-demo.webm)
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { readFileSync, mkdtempSync, mkdirSync, copyFileSync } from "node:fs";
@@ -63,7 +63,7 @@ async function card(page, title, sub, ms) {
     d.style.cssText = `position:fixed;inset:0;z-index:999997;background:#EEF3F7;display:flex;flex-direction:column;justify-content:center;
       padding:0 160px;font-family:"Hind Siliguri",system-ui,sans-serif;color:#1F2A44;transition:opacity .6s`;
     d.innerHTML = `<div style="display:flex;align-items:center;gap:22px"><span style="width:54px;height:54px;border-radius:50%;background:#2E7D4F;box-shadow:16px 0 0 -4px #C98A00"></span>
-      <span style="font:700 76px/1 'Hind Siliguri',sans-serif;letter-spacing:-.01em">Bhalo Achi?</span></div>
+      <span style="font:700 76px/1 'Hind Siliguri',sans-serif;letter-spacing:-.01em">Bhalo Achen?</span></div>
       <p style="font:600 38px/1.3 'Hind Siliguri',sans-serif;margin:40px 0 0;max-width:1000px">${t}</p>
       <p style="font:400 26px/1.45 'Hind Siliguri',sans-serif;margin:18px 0 0;color:#5B6478;max-width:1000px">${s}</p>`;
     document.body.appendChild(d);
@@ -165,7 +165,7 @@ try {
     await sleep(1500);
     await caption(page, `${n} calls to Applink: ${ok} accepted, ${n - ok} rejected by Applink's validator. USSD, SMS + delivery reports, OTP, Subscription.`, 4200);
     await caption(page, "");
-    await card(page, "Silence is the alarm.", "Bhalo Achi? on Applink · github.com/HippomasAKiB1/turtlers_appquest", 4500);
+    await card(page, "Silence is the alarm.", "Bhalo Achen? on Applink · github.com/HippomasAKiB1/turtlers_appquest", 4500);
   }
   console.log(REHEARSE ? "REHEARSAL PASSED" : "recorded");
 } catch (e) {
@@ -174,7 +174,7 @@ try {
 } finally {
   const video = page.video();
   await context.close();
-  if (video) { copyFileSync(await video.path(), join(OUT, "bhalo-achi-demo.webm")); console.log("video:", join(OUT, "bhalo-achi-demo.webm")); }
+  if (video) { copyFileSync(await video.path(), join(OUT, "bhalo-achen-demo.webm")); console.log("video:", join(OUT, "bhalo-achen-demo.webm")); }
   await browser.close();
   cleanup();
 }

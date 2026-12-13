@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bhalo Achi? — live demo</title>
+<title>Bhalo Achen? — live demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=VT323&display=swap">
 <link rel="stylesheet" href="/style.css">
@@ -50,7 +50,7 @@
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="mark" aria-hidden="true"></span><span>Bhalo Achi?</span></div>
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span>Bhalo Achen?</span></div>
   <p id="note">Every Applink call below goes to the Applink validating mock.</p>
   <button id="go" disabled>Send morning check-in</button>
 </header>
@@ -118,12 +118,12 @@ function view(p) {
   // Real USSD sessions time out within seconds; a final screen lingers briefly so it can be read.
   if (u && age(u) < (u.body.ussdOperation === "mt-fin" ? 6000 : 90000)) {
     p.session = u.body.ussdOperation === "mt-fin" ? null : u.body.sessionId;
-    return { head: "Bhalo Achi", body: u.body.message, input: p.session ? p.buf ?? "" : "" };
+    return { head: "Bhalo Achen", body: u.body.message, input: p.session ? p.buf ?? "" : "" };
   }
   p.session = null;
   const m = sms.at(-1);
   if (m) return { head: `SMS ${sms.length > 1 ? `(${sms.length})` : ""}  from ${state.shortcode ?? "21213"}`, body: m.body.message, input: p.buf ?? "" };
-  if (p === phones.parent) return { head: "12:00", body: state.parent ? "Dial *213*7# for\nBhalo Achi" : "Not signed up yet", input: p.buf };
+  if (p === phones.parent) return { head: "12:00", body: state.parent ? "Dial *213*7# for\nBhalo Achen" : "Not signed up yet", input: p.buf };
   return { head: "12:00", body: "No messages", input: "" };
 }
 

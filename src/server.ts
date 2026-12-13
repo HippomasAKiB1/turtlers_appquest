@@ -50,7 +50,7 @@ const ourPassword = (s: string) => timingSafeEqual(sha(s), sha(process.env.APPLI
  * ignore: wrong source IP, bad JSON, someone else's applicationId or password, missing fields, a redelivery.
  */
 async function callback(req: http.IncomingMessage, path: string, fields: string[], key = (b: Record<string, unknown>) => str(b.requestId)) {
-  const drop = (why: string) => (console.warn(`[bhalo-achi] ignored ${path}: ${why}`), null); // never log the body
+  const drop = (why: string) => (console.warn(`[bhalo-achen] ignored ${path}: ${why}`), null); // never log the body
   if (CALLBACK_IPS.size && !CALLBACK_IPS.has(ip(req))) return drop("source IP not allowed");
   let b: Record<string, unknown>;
   try { b = await readJson(req); } catch { return drop("bad JSON"); }
@@ -71,7 +71,7 @@ async function callback(req: http.IncomingMessage, path: string, fields: string[
 const ACK = { statusCode: "S1000", statusDetail: "Success" };
 const ack = (res: http.ServerResponse, work: (() => Promise<unknown> | unknown) | null) => {
   send(res, 200, ACK);
-  if (work) Promise.resolve().then(work).catch((e) => console.error("[bhalo-achi] callback:", e));
+  if (work) Promise.resolve().then(work).catch((e) => console.error("[bhalo-achen] callback:", e));
 };
 
 // shortcut: in-memory limits on OTP sign-ups (stop SMS bombing): 10 per IP and 300 overall per hour.
@@ -201,12 +201,12 @@ http
   .createServer((req, res) =>
     route(req, res).catch((e) => {
       if (e instanceof S.UserError) return send(res, 400, { error: e.message });
-      console.error("[bhalo-achi]", e);
+      console.error("[bhalo-achen]", e);
       send(res, 500, { error: "Something went wrong. Please try again." });
     }))
   .listen(PORT, DEMO ? "127.0.0.1" : undefined, () => { // the demo exposes a dashboard token: keep it on this machine
-    console.log(`Bhalo Achi on http://localhost:${PORT}${DEMO ? "  (demo: /demo)" : ""}`);
+    console.log(`Bhalo Achen on http://localhost:${PORT}${DEMO ? "  (demo: /demo)" : ""}`);
     console.log(`Applink services enabled: ${enabledServices().join(", ") || "none"}`);
   });
 
-setInterval(() => S.sweep().catch((e) => console.error("[bhalo-achi] sweep:", e)), 2000);
+setInterval(() => S.sweep().catch((e) => console.error("[bhalo-achen] sweep:", e)), 2000);

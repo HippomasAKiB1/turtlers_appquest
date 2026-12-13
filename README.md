@@ -1,6 +1,8 @@
-# Bhalo Achi?
+# Bhalo Achen?
 
 [![test](https://github.com/HippomasAKiB1/turtlers_appquest/actions/workflows/test.yml/badge.svg)](https://github.com/HippomasAKiB1/turtlers_appquest/actions/workflows/test.yml)
+
+*"Bhalo achen?" is how you ask an elder "Are you well?" in Bangla. They answer "Bhalo achi", I'm fine.*
 
 **A daily "are you okay?" for parents who live alone. It works on any Banglalink phone, and silence is the alarm.**
 
@@ -9,7 +11,7 @@
 Every morning the parent's phone shows one question, pushed over USSD:
 
 ```
-Bhalo Achi? Rokeya Begum
+Bhalo Achen? Rokeya Begum
 1 Bhalo achi
 2 Oshudh lagbe
 3 Shorir kharap
@@ -26,7 +28,7 @@ AppQuest 2.0 entry · Theme 2, Human Potential, Health & Society · Category 06,
 
 ## How it uses Applink
 
-| Applink API | What it does in Bhalo Achi |
+| Applink API | What it does in Bhalo Achen |
 |---|---|
 | **USSD** (`mt-init`, `mo-init`, `mo-cont`, `mt-fin`) | Pushes the morning check-in to the parent's handset. The parent can also dial in at any time to report a problem or press SOS, and can stop the service from the same menu. |
 | **SMS** (send, receive, delivery reports) | Caregivers join by texting `BA JOIN <family code> <name>`. Alerts go out one caregiver at a time, and `BA OK <code>` closes an alert and tells the others to stand down. Every alert asks for a delivery report: if it comes back undeliverable (phone off, dead number), the next caregiver is alerted at once instead of after the wait. `BA 1/2/3/9` by SMS is the fallback if USSD push is unavailable. |
@@ -44,7 +46,7 @@ Requirements: Node 24+. There are no npm dependencies: Node runs the TypeScript 
 git clone https://github.com/hSenidMobileCPaaS/Applink-as-a-Skill ../applink-skill
 node ../applink-skill/scripts/mock-applink.mjs --port 8089
 
-# 2. Start Bhalo Achi in demo mode (all Applink URLs point at the mock)
+# 2. Start Bhalo Achen in demo mode (all Applink URLs point at the mock)
 npm run demo
 
 # 3. Open http://localhost:3210/demo

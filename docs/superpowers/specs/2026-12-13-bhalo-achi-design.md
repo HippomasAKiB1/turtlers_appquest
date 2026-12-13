@@ -1,4 +1,7 @@
-# Bhalo Achi? — design (AppQuest 2.0)
+# Bhalo Achen? — design (AppQuest 2.0)
+
+Name: "Bhalo achen?" is the polite way to ask an elder "Are you well?". The parent's answer, key 1, is "Bhalo achi" (I'm fine).
+The project was first called "Bhalo Achi?", which literally asks "Am I well?", and was renamed on 14 Dec 2026.
 
 ## Intent
 Win AppQuest 2.0 (scorecard: Innovation 25, Applink integration 20, Technical 20, Business 20, Fit 10, Presentation 5).
@@ -16,7 +19,7 @@ Pitch line: no smartphone, no app, no internet: a feature phone and one keypress
 ## Why this idea (5-agent review, 13 Dec)
 | Idea | Verdict |
 |---|---|
-| **Bhalo Achi?** (picked) | Highest estimated originality; consent-clean (everyone opts in); only the parent and local caregivers need Banglalink; strongest 2-min demo moment ("parent goes silent → neighbour's phone buzzes"). |
+| **Bhalo Achen?** (picked) | Highest estimated originality; consent-clean (everyone opts in); only the parent and local caregivers need Banglalink; strongest 2-min demo moment ("parent goes silent → neighbour's phone buzzes"). |
 | Baki (verified shop credit) | TallyKhata / Hishab already ship digital baki + SMS; first SMS to a non-opted-in customer breaks the anti-spam rule; lender revenue hits Bangladesh Bank credit-bureau licensing; both parties must be Banglalink (~4% of pairs). |
 | Shotorko (scam-number check) | Empty database at launch; labelling numbers "scam" on unverified reports invites defamation questions. |
 | Kaj Ache (day-labour dispatch) | Less original (prior art: Babajob). |
