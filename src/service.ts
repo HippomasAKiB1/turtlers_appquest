@@ -55,6 +55,7 @@ export async function startEnrol(name: string, childName: string, msisdn: string
   }
   const tel = A.toTel(msisdn);
   if (now() - (lastOtp.get(tel) ?? 0) < 60_000) throw new UserError("Please wait a minute before asking for another code.");
+  if (lastOtp.size > 10_000) for (const [k, t] of lastOtp) if (now() - t > 60_000) lastOtp.delete(k);
   lastOtp.set(tel, now());
   const res = await A.requestOtp(tel);
   const id = randomUUID();
@@ -180,6 +181,18 @@ export async function sweep() {
 export type SmsCallback = { sourceAddress: string; message: string; requestId?: string };
 export type UssdCallback = { sourceAddress: string; message: string; sessionId: string; ussdOperation: string };
 
+// Family codes are 4 digits so they are easy to type on a button phone; guessing is stopped here instead.
+// shortcut: in-memory, move to a shared store when multi-instance.
+const wrongCodes = new Map<string, number[]>();
+function guessing(from: string) {
+  const t = now(), recent = (wrongCodes.get(from) ?? []).filter((x) => t - x < 3600_000);
+  if (wrongCodes.size > 10_000) wrongCodes.clear();
+  wrongCodes.set(from, recent);
+  return recent.length >= 5;
+}
+const wrongCode = (from: string) => wrongCodes.set(from, [...(wrongCodes.get(from) ?? []), now()]);
+const MAX_CAREGIVERS = 5;
+
 const HELP = `Bhalo Achi: family members text BA JOIN <family code> <your name> to ${SHORTCODE}. Parents: BA 1 fine, BA 2 medicine, BA 3 unwell, BA 9 SOS.`;
 
 export async function onSms(cb: SmsCallback) {
@@ -190,9 +203,18 @@ export async function onSms(cb: SmsCallback) {
 
   if (cmd.kind === "answer" && parent?.status === "active") return answer(parent, cmd.code, "SMS");
 
+  if ((cmd.kind === "join" || cmd.kind === "ok") && guessing(from)) return; // 5 wrong codes in an hour: stop answering
+
   if (cmd.kind === "join") {
     const p = parentByCode(cmd.code);
-    if (!p || p.subscriber_id === from) return sms(0, [from], `Bhalo Achi: family code ${cmd.code} not found. Check the code and try again.`);
+    if (!p || p.subscriber_id === from) {
+      wrongCode(from);
+      return sms(0, [from], `Bhalo Achi: family code ${cmd.code} not found. Check the code and try again.`);
+    }
+    const already = one("SELECT 1 FROM caregivers WHERE parent_id = ? AND address = ?", p.id, from);
+    if (!already && caregiversOf(p.id).length >= MAX_CAREGIVERS) {
+      return sms(p.id, [from], `Bhalo Achi: ${p.name} already has ${MAX_CAREGIVERS} family members signed up. Ask one to text BA STOP first.`);
+    }
     const name = cmd.name || `Caregiver ${from.slice(-3)}`;
     run("INSERT OR IGNORE INTO caregivers (parent_id, address, name, joined_at) VALUES (?, ?, ?, ?)", p.id, from, name, now());
     log(p.id, "join", `${name} joined as caregiver #${caregiversOf(p.id).length}.`);
@@ -202,7 +224,7 @@ export async function onSms(cb: SmsCallback) {
   if (cmd.kind === "ok") {
     const p = parentByCode(cmd.code);
     const cg = p && one<Caregiver>("SELECT * FROM caregivers WHERE parent_id = ? AND address = ?", p.id, from);
-    if (!p || !cg) return sms(0, [from], HELP);
+    if (!p || !cg) { wrongCode(from); return sms(0, [from], HELP); }
     const row = latest(p.id);
     if (!row || (row.state !== "alert" && row.state !== "unreached")) {
       return sms(p.id, [from], `Bhalo Achi: thanks ${cg.name}, nothing is open for ${p.name} right now.`);

@@ -37,8 +37,11 @@ async function readJson(req: http.IncomingMessage): Promise<Record<string, unkno
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const ip = (req: http.IncomingMessage) => (req.socket.remoteAddress ?? "").replace(/^::ffff:/, "");
 
-// shortcut: socket address only; behind a reverse proxy, enforce the allowlist there instead.
-const CALLBACK_IPS = new Set((process.env.APPLINK_CALLBACK_IPS ?? "").split(",").map((s) => s.trim()).filter(Boolean));
+// Applink's callback source IPs. Required in production; "off" only when a reverse proxy enforces it
+// (behind a proxy the socket address is the proxy's).
+const IPS = (process.env.APPLINK_CALLBACK_IPS ?? "").trim();
+if (!DEMO && !IPS) throw new Error("Set APPLINK_CALLBACK_IPS to Applink's callback IPs (comma-separated), or to off if your proxy enforces them.");
+const CALLBACK_IPS = new Set(IPS === "off" ? [] : IPS.split(",").map((s) => s.trim()).filter(Boolean));
 const sha = (s: string) => createHash("sha256").update(s).digest();
 const ourPassword = (s: string) => timingSafeEqual(sha(s), sha(process.env.APPLINK_PASSWORD ?? ""));
 
@@ -51,10 +54,16 @@ async function callback(req: http.IncomingMessage, path: string, fields: string[
   if (CALLBACK_IPS.size && !CALLBACK_IPS.has(ip(req))) return drop("source IP not allowed");
   let b: Record<string, unknown>;
   try { b = await readJson(req); } catch { return drop("bad JSON"); }
-  if (str(b.applicationId) && b.applicationId !== APP_ID) return drop("other applicationId");
-  if (typeof b.password === "string" && !ourPassword(b.password)) return drop("wrong password");
   for (const f of fields) if (!str(b[f])) return drop(`missing ${f}`);
-  if (!firstTime(key(b))) return drop("duplicate");
+  // Fields the published contract marks "always sent" are required, so a forger cannot just leave them out.
+  if (fields.includes("applicationId") && b.applicationId !== APP_ID) return drop("other applicationId");
+  if (fields.includes("password") && !ourPassword(str(b.password))) return drop("wrong password");
+  // We text sourceAddress back: it must be one person's tel: address, never tel:all.
+  const from = str(b.sourceAddress);
+  if (b.sourceAddress !== undefined && (!/^tel:[^\s,]{4,60}$/.test(from) || /^tel:all$/i.test(from))) return drop("bad sourceAddress");
+  const k = key(b);
+  if (k.length > 100) return drop("oversized key"); // bounds the idempotency table
+  if (!firstTime(k)) return drop("duplicate");
   return b;
 }
 
@@ -65,29 +74,43 @@ const ack = (res: http.ServerResponse, work: (() => Promise<unknown> | unknown) 
   if (work) Promise.resolve().then(work).catch((e) => console.error("[bhalo-achi] callback:", e));
 };
 
-// shortcut: in-memory per-IP limit on OTP sign-ups (stops SMS bombing), move to a shared store when multi-instance.
+// shortcut: in-memory limits on OTP sign-ups (stop SMS bombing): 10 per IP and 300 overall per hour.
+// Move to a shared store when multi-instance; behind a proxy, key on the trusted forwarded address.
 const enrolHits = new Map<string, number[]>();
 function tooManyEnrols(addr: string) {
-  const t = Date.now();
-  if (enrolHits.size > 10_000) enrolHits.clear();
-  const hits = (enrolHits.get(addr) ?? []).filter((x) => t - x < 3600_000);
-  hits.push(t);
+  const t = Date.now(), fresh = (h: number[] = []) => h.filter((x) => t - x < 3600_000);
+  if (enrolHits.size > 10_000) for (const [k, h] of enrolHits) if (!fresh(h).length) enrolHits.delete(k);
+  const hits = [...fresh(enrolHits.get(addr)), t], all = [...fresh(enrolHits.get("*")), t];
   enrolHits.set(addr, hits);
-  return hits.length > 10;
+  enrolHits.set("*", all);
+  return hits.length > 10 || all.length > 300;
 }
+
+const HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'self'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN", // the demo page frames the dashboard
+  "Referrer-Policy": "no-referrer", // the dashboard token is in the URL
+};
 
 async function route(req: http.IncomingMessage, res: http.ServerResponse) {
   const url = new URL(req.url ?? "/", "http://x");
   const path = url.pathname;
   const post = req.method === "POST";
+  for (const [k, v] of Object.entries(HEADERS)) res.setHeader(k, v);
+  if (path.startsWith("/api/")) {
+    res.setHeader("Cache-Control", "no-store");
+    // JSON only: a cross-site HTML form cannot send it, so other sites cannot trigger OTP SMS from visitors' browsers.
+    if (post && !String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { error: "Send JSON" });
+  }
 
   // ── Applink inbound callbacks (URLs registered in the Applink portal) ──
   if (post && path === "/applink/sms") {
-    const b = await callback(req, path, ["sourceAddress", "message"]);
+    const b = await callback(req, path, ["applicationId", "requestId", "sourceAddress", "message"]);
     return ack(res, b && (() => S.onSms({ sourceAddress: str(b.sourceAddress), message: str(b.message) })));
   }
   if (post && path === "/applink/ussd") {
-    const b = await callback(req, path, ["sourceAddress", "sessionId", "ussdOperation"]);
+    const b = await callback(req, path, ["applicationId", "requestId", "sourceAddress", "sessionId", "ussdOperation"]);
     return ack(res, b && (() => S.onUssd({ sourceAddress: str(b.sourceAddress), message: str(b.message), sessionId: str(b.sessionId), ussdOperation: str(b.ussdOperation) })));
   }
   if (post && path === "/applink/sms-report") {
@@ -97,7 +120,8 @@ async function route(req: http.IncomingMessage, res: http.ServerResponse) {
   }
   if (post && path === "/applink/subscription") {
     // Carries our API password: never log this body.
-    const b = await callback(req, path, ["subscriberId", "status"]);
+    const b = await callback(req, path, ["applicationId", "password", "subscriberId", "status", "timeStamp"],
+      (x) => `${str(x.subscriberId)}:${str(x.status)}:${str(x.timeStamp)}`);
     return ack(res, b && (() => S.onSubscription({ subscriberId: str(b.subscriberId), status: str(b.status) })));
   }
 
@@ -180,7 +204,7 @@ http
       console.error("[bhalo-achi]", e);
       send(res, 500, { error: "Something went wrong. Please try again." });
     }))
-  .listen(PORT, () => {
+  .listen(PORT, DEMO ? "127.0.0.1" : undefined, () => { // the demo exposes a dashboard token: keep it on this machine
     console.log(`Bhalo Achi on http://localhost:${PORT}${DEMO ? "  (demo: /demo)" : ""}`);
     console.log(`Applink services enabled: ${enabledServices().join(", ") || "none"}`);
   });

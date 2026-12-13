@@ -27,7 +27,7 @@ AppQuest 2.0 entry · Theme 2, Human Potential, Health & Society · Category 06,
 | Applink API | What it does in Bhalo Achi |
 |---|---|
 | **USSD** (`mt-init`, `mo-init`, `mo-cont`, `mt-fin`) | Pushes the morning check-in to the parent's handset. The parent can also dial in at any time to report a problem or press SOS, and can stop the service from the same menu. |
-| **SMS** (send + receive) | Caregivers join by texting `BA JOIN <family code> <name>`. Alerts go out one caregiver at a time, and `BA OK <code>` closes an alert and tells the others to stand down. `BA 1/2/3/9` by SMS is the fallback if USSD push is unavailable. |
+| **SMS** (send, receive, delivery reports) | Caregivers join by texting `BA JOIN <family code> <name>`. Alerts go out one caregiver at a time, and `BA OK <code>` closes an alert and tells the others to stand down. Every alert asks for a delivery report: if it comes back undeliverable (phone off, dead number), the next caregiver is alerted at once instead of after the wait. `BA 1/2/3/9` by SMS is the fallback if USSD push is unavailable. |
 | **OTP** | The child signs the parent up on the web. The code goes to the parent's own phone, so entering it proves the parent agreed. Verifying it activates the subscription. |
 | **Subscription** | Tk 2/day on the parent's line. The subscriber-notification callback keeps our local copy in sync, and unsubscribe works from the dashboard or the parent's USSD menu. |
 
@@ -52,7 +52,7 @@ Tests: `npm test` runs the unit tests for the check-in and escalation rules. `np
 
 The demo page has three button phones (the parent, a neighbour and a niece) next to the live dashboard. They send exactly the callback payloads Applink sends. Underneath, the page shows every request our app made to Applink, with the mock's verdict on each.
 
-**To go live,** copy `.env.example` to `.env` and fill in the app ID, password and endpoint URLs from the Applink portal. Then register these callback URLs: `/applink/sms`, `/applink/ussd` and `/applink/subscription`. Run with `npm start`.
+**To go live,** copy `.env.example` to `.env` and fill in the app ID, password and endpoint URLs from the Applink portal. Then register these callback URLs: `/applink/sms`, `/applink/ussd`, `/applink/subscription`, and `/applink/sms-report` as the delivery report URL. Set `APPLINK_CALLBACK_IPS` to the addresses Applink calls back from; the server refuses to start without it. Run with `npm start`.
 
 ## Code map
 
@@ -70,6 +70,7 @@ The demo page has three button phones (the parent, a neighbour and a niece) next
 
 - Is app-initiated USSD (`mt-init`) enabled for our application, and what `sessionId` format should we use? If not, set `CHECKIN_CHANNEL=sms`.
 - Can MT SMS reach caregivers who messaged our shortcode but are not paying subscribers?
+- Which source IPs do callbacks come from (for `APPLINK_CALLBACK_IPS`)?
 - Is number masking on for our app? Caregiver codes work either way, but it changes how numbers appear on the dashboard.
 
 ## Disclosure

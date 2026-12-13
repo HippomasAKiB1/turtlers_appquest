@@ -142,7 +142,7 @@ function render(d) {
   }).join("");
 
   $("#carers").innerHTML = d.caregivers.length
-    ? d.caregivers.map((c) => `<li>${esc(c.name)} <span class="muted">${c.phone}</span></li>`).join("")
+    ? d.caregivers.map((c) => `<li>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></li>`).join("")
     : `<li class="muted">No one yet. Until someone joins, alerts only show here.</li>`;
   $("#events").innerHTML = d.events.map((e) => `<li data-k="${e.kind}"><time>${fmtTime(e.at)}</time> ${esc(e.text)}</li>`).join("");
   $("#btn-stop").hidden = d.status !== "active";

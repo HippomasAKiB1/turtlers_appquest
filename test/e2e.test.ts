@@ -134,7 +134,10 @@ test("callbacks: forged or repeated payloads get S1000 and are ignored", async (
   await cb("/applink/sms", { ...sms, sourceAddress: "tel:all", message: `BA JOIN ${code} Everyone`, requestId: "f1" });
   await cb("/applink/sms", { ...sms, applicationId: "APP_999999", sourceAddress: "tel:8801911000009", message: `BA JOIN ${code} Eve`, requestId: "f2" });
   await cb("/applink/sms", "not json" as unknown as object);
-  await cb("/applink/subscription", { applicationId: "APP_000375", password: "wrong", subscriberId: parent, status: "UNREGISTERED" });
+  await cb("/applink/subscription", { applicationId: "APP_000375", password: "wrong", subscriberId: parent, status: "UNREGISTERED", timeStamp: "2612140900", version: "1.0" });
+  await cb("/applink/subscription", { applicationId: "APP_000375", subscriberId: parent, status: "UNREGISTERED", timeStamp: "2612140901", version: "1.0" });
+  await cb("/applink/ussd", { ...sms, sourceAddress: "tel:all", message: "*213#", sessionId: "s1", ussdOperation: "mo-init", requestId: "f3" });
+  await cb("/applink/sms", { ...sms, sourceAddress: "tel:8801911000008", message: "BA 1" }); // no requestId
   await sleep(300);
   assert.equal((await dash()).caregivers.length, 2, "no forged caregiver");
   assert.equal((await dash()).status, "active", "forged unsubscribe ignored");
@@ -147,6 +150,14 @@ test("callbacks: forged or repeated payloads get S1000 and are ignored", async (
   await until(async () => (await dash()).caregivers.length === 3, "Nila joins");
   await sleep(300);
   assert.equal((await smsTo("tel:8801911000003")).length, 1, "one welcome SMS");
+});
+
+test("guessing family codes stops after 5 tries; other sites cannot trigger an OTP", async () => {
+  const guesser = "tel:8801911000077";
+  for (let i = 0; i < 7; i++) await phone(guesser, "sms", `BA JOIN ${String((Number(code) + 1 + i) % 10000).padStart(4, "0")} X`);
+  assert.equal((await smsTo(guesser)).length, 5, "replies stop after 5 wrong codes");
+  const r = await fetch(`${S}/api/enrol`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: '{"name":"a","childName":"b","msisdn":"01911223344"}' });
+  assert.equal(r.status, 415);
 });
 
 test("stop from the dashboard unsubscribes on Applink", async () => {
