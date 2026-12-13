@@ -9,8 +9,11 @@ jobs:
         with:
           node-version: 24
       - run: npm test
-      # The Applink validating mock comes from Applink's official skill repo, run unmodified.
-      - run: git clone --depth 1 https://github.com/hSenidMobileCPaaS/Applink-as-a-Skill "$RUNNER_TEMP/applink-skill"
+      # The Applink validating mock comes from Applink's official skill repo, run unmodified,
+      # pinned to the commit we tested against.
+      - run: |
+          git clone https://github.com/hSenidMobileCPaaS/Applink-as-a-Skill "$RUNNER_TEMP/applink-skill"
+          git -C "$RUNNER_TEMP/applink-skill" checkout 1c90e867e3c685c115113b7b89630de12a1f1a67
       - run: npm run test:e2e
         env:
           APPLINK_MOCK: ${{ runner.temp }}/applink-skill/scripts/mock-applink.mjs

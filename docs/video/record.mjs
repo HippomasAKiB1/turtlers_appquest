@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { parseEnv } from "node:util";
 
 const REPO = join(import.meta.dirname, "../..");
-const MOCK = join(homedir(), ".claude/plugins/cache/applink/applink/1.0.0/scripts/mock-applink.mjs");
+const MOCK = process.env.APPLINK_MOCK ?? join(homedir(), ".claude/plugins/cache/applink/applink/1.0.0/scripts/mock-applink.mjs");
 const REHEARSE = process.argv.includes("--rehearse");
 const MP = 8189, SP = 3215, BASE = `http://127.0.0.1:${SP}`;
 const OUT = join(import.meta.dirname, "out");
@@ -48,7 +48,9 @@ async function overlays(page) {
     document.body.appendChild(b);
   });
 }
+const T0 = Date.now();
 async function caption(page, text, hold = 0) {
+  if (text) console.log(`cue ${((Date.now() - T0) / 1000).toFixed(1)}s  ${text}`); // voice-over cue sheet (offset by page load)
   await page.waitForLoadState();
   await overlays(page); // re-inject after any navigation
   await page.evaluate((t) => { const b = document.getElementById("demo-caption"); if (t) b.textContent = t; b.style.opacity = t ? "1" : "0"; }, text);

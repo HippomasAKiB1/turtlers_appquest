@@ -71,7 +71,7 @@ export function weekPattern(name: string, reasons: (string | null)[]): string | 
   const count = (r: string) => reasons.filter((x) => x === r).length;
   const ill = count(ANSWERS["3"]), med = count(ANSWERS["2"]), quiet = count("No answer");
   if (ill >= 2) return `${name} felt unwell ${ill} times this week. A doctor's visit may help.`;
-  if (med >= 2) return `${name} asked for medicine ${med} times this week. Check the prescription lasts.`;
+  if (med >= 2) return `${name} asked for medicine ${med} times this week. Check the medicine has not run out.`;
   if (quiet >= 2) return `${name} missed ${quiet} check-ins this week. Worth a call.`;
   return null;
 }

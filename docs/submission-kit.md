@@ -52,9 +52,9 @@ node docs/video/record.mjs --rehearse
 node docs/video/record.mjs          # then convert: ffmpeg -i docs/video/out/bhalo-achi-demo.webm -c:v libx264 -pix_fmt yuv420p -crf 20 docs/video/bhalo-achi-demo.mp4
 ```
 
-The script starts its own fresh Applink mock and server, so nothing needs to be running. Record during the day: the dashboard shows the real clock time of each check-in.
+The script starts its own fresh Applink mock and server, so nothing needs to be running. Set `APPLINK_MOCK` to the mock's path if it is not in the default plugin location. **Re-record during the day:** the current take was made just after midnight, so the dashboard shows check-in times like "0:13". The script prints a `cue` line with the time of every caption: use those to time the voice-over instead of the estimates below.
 
-**Optional voice-over** (a human voice beats a robot one). Speak over the MP4, timed to the captions:
+**Voice-over: recommended.** The portal asks for an English video, and judges may expect narration. A human voice beats a robot one. Speak over the MP4, timed to the captions:
 
 | Time | On screen | Say |
 |---|---|---|
