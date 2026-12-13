@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import * as A from "./applink.ts";
 import { one, all, run, log, type Parent, type Caregiver, type CheckinRow } from "./db.ts";
-import { ANSWERS, checkinMenu, dialInMenu, parseSms, onAnswer, onTick, alertSms, onDeliveryReport as onDeliveryReportRule, type Checkin } from "./logic.ts";
+import { ANSWERS, checkinMenu, dialInMenu, parseSms, onAnswer, onTick, alertSms, onDeliveryReport as onDeliveryReportRule, weekPattern, type Checkin } from "./logic.ts";
 
 const num = (v: string | undefined, d: number) => (v ? Number(v) : d);
 export const T = {
@@ -310,14 +310,15 @@ export function onSubscription(cb: { subscriberId: string; status: string }) {
 
 export function dashboard(p: Parent) {
   const cgs = caregiversOf(p.id);
-  const week = all<{ day: string; state: string }>(
-    "SELECT day, state FROM checkins WHERE parent_id = ? AND day >= ? ORDER BY id", p.id, dhakaDay(now() - 6 * 86400_000));
+  const week = all<{ day: string; state: string; reason: string | null }>(
+    "SELECT day, state, reason FROM checkins WHERE parent_id = ? AND day >= ? ORDER BY id", p.id, dhakaDay(now() - 6 * 86400_000));
   return {
     name: p.name, childName: p.child_name, code: p.code, status: p.status, shortcode: SHORTCODE, price: PRICE,
     phone: A.mask(p.subscriber_id),
     caregivers: cgs.map((c, i) => ({ order: i + 1, name: c.name, phone: A.mask(c.address) })),
     current: latest(p.id) ?? null,
     week,
+    pattern: weekPattern(p.name, week.map((w) => w.reason)),
     events: all("SELECT at, kind, text FROM events WHERE parent_id = ? ORDER BY id DESC LIMIT 40", p.id),
   };
 }

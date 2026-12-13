@@ -20,7 +20,7 @@ Bhalo Achi? Rokeya Begum
 - They press **2, 3 or 9**: the nearest caregiver who opted in gets an SMS right away.
 - They **don't answer**: same thing, after a grace period. If that caregiver does not reply `BA OK <code>`, the next one gets an SMS.
 
-The child, often working in Dhaka or abroad, sees it all live on a web dashboard. The parent needs no smartphone, no app and no internet.
+The child, often working in Dhaka or abroad, sees it all live on a web dashboard, which also flags patterns early ("asked for medicine 2 times this week"). The parent needs no smartphone, no app and no internet.
 
 AppQuest 2.0 entry · Theme 2, Human Potential, Health & Society · Category 06, Accessibility, Assistive Tech & Inclusion.
 

@@ -66,6 +66,16 @@ export function onTick(c: Checkin, now: number, caregivers: number, t: Timings):
   return { next: { ...c, level, due_at: now + t.escalateMs }, notify: level };
 }
 
+/** Early warning from the last 7 days: a pattern worth acting on before it becomes an emergency. */
+export function weekPattern(name: string, reasons: (string | null)[]): string | null {
+  const count = (r: string) => reasons.filter((x) => x === r).length;
+  const ill = count(ANSWERS["3"]), med = count(ANSWERS["2"]), quiet = count("No answer");
+  if (ill >= 2) return `${name} felt unwell ${ill} times this week. A doctor's visit may help.`;
+  if (med >= 2) return `${name} asked for medicine ${med} times this week. Check the prescription lasts.`;
+  if (quiet >= 2) return `${name} missed ${quiet} check-ins this week. Worth a call.`;
+  return null;
+}
+
 // Final failure states of an SMS delivery report. ACCEPTED/UNKNOWN are not failures.
 const UNDELIVERED = new Set(["UNDELIVERABLE", "EXPIRED", "REJECTED", "DELETED"]);
 

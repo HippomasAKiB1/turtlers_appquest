@@ -49,6 +49,7 @@
     </div>
 
     <div class="week" id="week" aria-label="Last 7 days"></div>
+    <p class="pattern" id="pattern" hidden></p>
 
     <section class="block">
       <h2>Who gets told, in this order</h2>
@@ -140,6 +141,9 @@ function render(d) {
     const label = new Date(day + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
     return `<span class="day" data-s="${s}" title="${day}: ${s}"><i></i>${label}</span>`;
   }).join("");
+
+  $("#pattern").hidden = !d.pattern;
+  $("#pattern").textContent = d.pattern ?? "";
 
   $("#carers").innerHTML = d.caregivers.length
     ? d.caregivers.map((c) => `<li>${esc(c.name)} <span class="muted">${esc(c.phone)}</span></li>`).join("")

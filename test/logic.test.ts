@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseSms, onAnswer, onTick, onDeliveryReport, checkinMenu, alertSms, type Checkin } from "../src/logic.ts";
+import { parseSms, onAnswer, onTick, onDeliveryReport, weekPattern, checkinMenu, alertSms, type Checkin } from "../src/logic.ts";
 
 const t = { noAnswerMs: 1000, escalateMs: 500 };
 const waiting = (due = 1000): Checkin => ({ state: "waiting", level: -1, due_at: due, reason: null });
@@ -63,4 +63,12 @@ test("an undelivered alert moves to the next caregiver now, not after the wait",
   assert.equal(onDeliveryReport(alert, 0, "ACCEPTED", 1200), alert);
   assert.equal(onDeliveryReport({ ...alert, level: 1 }, 0, "EXPIRED", 1200).due_at, 5000);
   assert.equal(onDeliveryReport({ ...alert, state: "resolved" }, 0, "REJECTED", 1200).due_at, 5000);
+});
+
+test("weekly pattern: repeated trouble is flagged before it becomes an emergency", () => {
+  const A = (c: string) => ({ "2": "Oshudh lagbe (needs medicine)", "3": "Shorir kharap (unwell)" })[c]!;
+  assert.equal(weekPattern("Rokeya", ["Bhalo achi (fine)", A("2"), null]), null);
+  assert.match(weekPattern("Rokeya", [A("2"), "Bhalo achi (fine)", A("2")])!, /medicine 2 times/);
+  assert.match(weekPattern("Rokeya", [A("2"), A("3"), A("2"), A("3")])!, /unwell 2 times/); // unwell outranks medicine
+  assert.match(weekPattern("Rokeya", ["No answer", "No answer"])!, /missed 2 check-ins/);
 });
