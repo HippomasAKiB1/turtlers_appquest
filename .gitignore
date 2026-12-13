@@ -2,3 +2,7 @@
 data/
 node_modules/
 docs/*.pdf
+
+# Demo video renders (upload to the portal, not to git)
+docs/video/*.mp4
+docs/video/out/
