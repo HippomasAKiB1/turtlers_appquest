@@ -26,7 +26,7 @@ Pitch line: no smartphone, no app, no internet: a feature phone and one keypress
 |---|---|
 | **USSD** | Daily check-in pushed with `mt-init`; parent can also dial in any time (`mo-init`) incl. `9 = SOS`. |
 | **SMS** (MT + MO) | Escalation cascade to caregivers; caregiver opt-in `BA JOIN <code>`; acknowledgement `BA OK <code>`; fallback check-in `BA 1/2/3` if USSD push is not enabled. |
-| **OTP** | Child enrols parent from the web: OTP goes to the parent's phone (parent reads it out on a call) → proves consent. |
+| **OTP** | Child enrols parent from the web: OTP goes to the parent's phone; sign-up is done together (phone in hand, on a visit), never by reading a code over a call → proves consent. |
 | **Subscription** | On OTP success the parent is subscribed (Tk 2/day, shown before consent); subscriber-notification callback keeps a local mirror; unsubscribe stops everything. |
 
 CaaS: not used in v1 (roadmap: one-off "medicine run" request).

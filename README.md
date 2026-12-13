@@ -36,8 +36,9 @@ AppQuest 2.0 entry · Theme 2, Human Potential, Health & Society · Category 06,
 Requirements: Node 24+. There are no npm dependencies: Node runs the TypeScript directly and SQLite is built in.
 
 ```bash
-# 1. Start the Applink validating mock that ships with the official "Applink as a Skill" plugin
-node <applink-skill>/scripts/mock-applink.mjs --port 8089
+# 1. Start the Applink validating mock from Applink's official skill repo (run it unmodified)
+git clone https://github.com/hSenidMobileCPaaS/Applink-as-a-Skill ../applink-skill
+node ../applink-skill/scripts/mock-applink.mjs --port 8089
 
 # 2. Start Bhalo Achi in demo mode (all Applink URLs point at the mock)
 npm run demo
@@ -62,7 +63,7 @@ The demo page has three button phones (the parent, a neighbour and a niece) next
 | `public/` | Family dashboard, sign-up, and the demo phone simulator. |
 | `docs/superpowers/specs/` | Design notes and why we chose this idea. |
 
-## Open questions sent to Applink support
+## Open questions for Applink support
 
 - Is app-initiated USSD (`mt-init`) enabled for our application, and what `sessionId` format should we use? If not, set `CHECKIN_CHANNEL=sms`.
 - Can MT SMS reach caregivers who messaged our shortcode but are not paying subscribers?

@@ -150,6 +150,7 @@ export async function sweep() {
     }
     for (const row of all<CheckinRow>("SELECT * FROM checkins WHERE state IN ('waiting','alert') AND due_at <= ?", t)) {
       const p = one<Parent>("SELECT * FROM parents WHERE id = ?", row.parent_id)!;
+      if (p.status !== "active") { save(row.id, { ...row, state: "resolved" }, "Service stopped"); continue; } // opted out: no more messages
       const cgs = caregiversOf(p.id);
       const { next, notify } = onTick(row, t, cgs.length, T);
       save(row.id, next);
