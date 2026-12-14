@@ -6,12 +6,12 @@ const t = { noAnswerMs: 1000, escalateMs: 500 };
 const waiting = (due = 1000): Checkin => ({ state: "waiting", level: -1, due_at: due, reason: null });
 
 test("parseSms understands keyword-prefixed commands", () => {
-  assert.deepEqual(parseSms("BA 1"), { kind: "answer", code: "1" });
-  assert.deepEqual(parseSms("ba  9 "), { kind: "answer", code: "9" });
-  assert.deepEqual(parseSms("BA JOIN 4821 Rahim Uddin"), { kind: "join", code: "4821", name: "Rahim Uddin" });
+  assert.deepEqual(parseSms("NOD 1"), { kind: "answer", code: "1" });
+  assert.deepEqual(parseSms("nod  9 "), { kind: "answer", code: "9" });
+  assert.deepEqual(parseSms("NOD JOIN 4821 Rahim Uddin"), { kind: "join", code: "4821", name: "Rahim Uddin" });
   assert.deepEqual(parseSms("ok 4821"), { kind: "ok", code: "4821" });
-  assert.deepEqual(parseSms("BA STOP"), { kind: "leave" });
-  assert.deepEqual(parseSms("BA JOIN 12"), { kind: "help" });
+  assert.deepEqual(parseSms("NOD STOP"), { kind: "leave" });
+  assert.deepEqual(parseSms("NOD JOIN 12"), { kind: "help" });
   assert.deepEqual(parseSms(""), { kind: "help" });
 });
 

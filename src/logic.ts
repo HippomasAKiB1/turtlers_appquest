@@ -13,7 +13,7 @@ export const ANSWERS: Record<string, string> = {
 
 // USSD screens are plain ASCII, < 160 chars.
 export const checkinMenu = (name: string) =>
-  `Bhalo Achen? ${name}\n1 Bhalo achi\n2 Oshudh lagbe\n3 Shorir kharap\n9 SOS`.slice(0, 160);
+  `DailyNod: ${name}, kemon achen?\n1 Bhalo achi\n2 Oshudh lagbe\n3 Shorir kharap\n9 SOS`.slice(0, 160);
 export const dialInMenu = (name: string) => `${checkinMenu(name)}\n0 Service bondho`.slice(0, 160);
 
 export type Sms =
@@ -23,10 +23,10 @@ export type Sms =
   | { kind: "leave" }
   | { kind: "help" };
 
-/** MO SMS arrives as "<keyword> <text>"; the keyword BA is optional here. */
+/** MO SMS arrives as "<keyword> <text>"; the keyword NOD is optional here. */
 export function parseSms(text: string): Sms {
   const t = text.trim().split(/\s+/).filter(Boolean);
-  if (t[0]?.toUpperCase() === "BA") t.shift();
+  if (t[0]?.toUpperCase() === "NOD") t.shift();
   const [cmd = "", arg = "", ...rest] = t;
   const c = cmd.toUpperCase();
   if (ANSWERS[c]) return { kind: "answer", code: c };
@@ -86,7 +86,7 @@ export function onDeliveryReport(c: Checkin, level: number, status: string, now:
 }
 
 export function alertSms(parent: string, reason: string, code: string): string {
-  const head = reason === "SOS" ? "Bhalo Achen SOS" : reason === "No answer" ? "Bhalo Achen" : "Bhalo Achen ALERT";
+  const head = reason === "SOS" ? "DailyNod SOS" : reason === "No answer" ? "DailyNod" : "DailyNod ALERT";
   const what = reason === "No answer" ? "did not answer today" : `pressed ${reason}`;
-  return `${head}: ${parent} ${what}. Please check on them. Reply BA OK ${code}`;
+  return `${head}: ${parent} ${what}. Please check on them. Reply NOD OK ${code}`;
 }

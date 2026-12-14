@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bhalo Achen? — a daily check-in for parents who live alone</title>
+<title>DailyNod — a daily check-in for parents who live alone</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/style.css">
@@ -12,13 +12,13 @@
 <main class="page">
   <header class="brand">
     <span class="mark" aria-hidden="true"></span>
-    <span>Bhalo Achen?</span>
+    <span>DailyNod</span>
   </header>
 
   <!-- Sign-up: shown when there is no ?p=<token> -->
   <section id="enrol" hidden>
     <h1 class="lead">Know your parent is okay every morning, even from far away.</h1>
-    <p class="intro">Every morning your parent gets one question on their phone: <em>Bhalo achen?</em> They press 1 if they are fine. If they need help or do not answer, a neighbour you trust gets an SMS. Any Banglalink phone works, including basic button phones.</p>
+    <p class="intro">Every morning your parent gets one question on their phone: <em>Kemon achen?</em> (How are you?) They press 1 if they are fine. If they need help or do not answer, a neighbour you trust gets an SMS. Any Banglalink phone works, including basic button phones.</p>
 
     <form id="f-start" class="form">
       <label>Parent's name <span class="hint">English letters, as it should appear on their phone</span>
@@ -55,7 +55,7 @@
       <h2>Who gets told, in this order</h2>
       <ol id="carers" class="carers"></ol>
       <p class="join">To add someone nearby, ask them to send this SMS from their Banglalink phone to <strong id="sc"></strong>:<br>
-        <code class="sms">BA JOIN <span id="code"></span> their name</code></p>
+        <code class="sms">NOD JOIN <span id="code"></span> their name</code></p>
     </section>
 
     <section class="block">
@@ -131,7 +131,7 @@ function render(d) {
   $("#today-detail").textContent = small;
   $("#code").textContent = d.code;
   $("#sc").textContent = d.shortcode;
-  document.title = `${big} — Bhalo Achen?`;
+  document.title = `${big} — DailyNod`;
 
   const days = [...Array(7)].map((_, i) => new Date(Date.now() + 6 * 36e5 - (6 - i) * 864e5).toISOString().slice(0, 10));
   const last = {};

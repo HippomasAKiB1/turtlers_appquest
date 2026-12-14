@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 
 mkdirSync("data", { recursive: true });
-export const db = new DatabaseSync(process.env.DB_PATH ?? "data/bhalo-achen.db");
+export const db = new DatabaseSync(process.env.DB_PATH ?? "data/dailynod.db");
 
 db.exec(`
 PRAGMA journal_mode = WAL;
@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS parents (
   subscriber_id TEXT UNIQUE NOT NULL,   -- opaque Applink id, stored exactly as returned
   name TEXT NOT NULL,
   child_name TEXT NOT NULL,
-  code TEXT UNIQUE NOT NULL,            -- 4-digit family code caregivers use: BA JOIN <code>
+  code TEXT UNIQUE NOT NULL,            -- 4-digit family code caregivers use: NOD JOIN <code>
   token TEXT UNIQUE NOT NULL,           -- dashboard link secret
   status TEXT NOT NULL,                 -- active | stopped
   consent_at INTEGER NOT NULL

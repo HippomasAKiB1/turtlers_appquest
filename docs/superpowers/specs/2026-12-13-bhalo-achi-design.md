@@ -1,7 +1,7 @@
 # Bhalo Achen? — design (AppQuest 2.0)
 
 Name: "Bhalo achen?" is the polite way to ask an elder "Are you well?". The parent's answer, key 1, is "Bhalo achi" (I'm fine).
-The project was first called "Bhalo Achi?", which literally asks "Am I well?", and was renamed on 14 Dec 2026.
+The project was first called "Bhalo Achi?", which literally asks "Am I well?", and was renamed on 14 Dec 2026. Later the same day it was renamed again to "DailyNod" (one nod a day says "I am fine"), because the Applink portal limits app names to 4–9 characters and the Bangla name read awkwardly. The SMS keyword changed from BA to NOD. The parent still sees the Bangla question "kemon achen?" and answers in Bangla.
 
 ## Intent
 Win AppQuest 2.0 (scorecard: Innovation 25, Applink integration 20, Technical 20, Business 20, Fit 10, Presentation 5).

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bhalo Achen? — live demo</title>
+<title>DailyNod — live demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=VT323&display=swap">
 <link rel="stylesheet" href="/style.css">
@@ -50,7 +50,7 @@
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="mark" aria-hidden="true"></span><span>Bhalo Achen?</span></div>
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span>DailyNod</span></div>
   <p id="note">Every Applink call below goes to the Applink validating mock.</p>
   <button id="go" disabled>Send morning check-in</button>
 </header>
@@ -76,7 +76,7 @@
       <div class="handset" id="ph-rahim">
         <div class="op">banglalink</div>
         <div class="lcd"><div class="head"></div><div class="body"></div><div class="input"></div></div>
-        <div class="quick"><button data-sms="join">SMS: BA JOIN code Rahim</button><button data-sms="ok">SMS: BA OK code</button><button data-sms="power" aria-pressed="false">Switch phone off</button></div>
+        <div class="quick"><button data-sms="join">SMS: NOD JOIN code Rahim</button><button data-sms="ok">SMS: NOD OK code</button><button data-sms="power" aria-pressed="false">Switch phone off</button></div>
       </div>
     </div>
     <div>
@@ -84,7 +84,7 @@
       <div class="handset" id="ph-shila">
         <div class="op">banglalink</div>
         <div class="lcd"><div class="head"></div><div class="body"></div><div class="input"></div></div>
-        <div class="quick"><button data-sms="join">SMS: BA JOIN code Shila</button><button data-sms="ok">SMS: BA OK code</button><button data-sms="power" aria-pressed="false">Switch phone off</button></div>
+        <div class="quick"><button data-sms="join">SMS: NOD JOIN code Shila</button><button data-sms="ok">SMS: NOD OK code</button><button data-sms="power" aria-pressed="false">Switch phone off</button></div>
       </div>
     </div>
   </div>
@@ -118,12 +118,12 @@ function view(p) {
   // Real USSD sessions time out within seconds; a final screen lingers briefly so it can be read.
   if (u && age(u) < (u.body.ussdOperation === "mt-fin" ? 6000 : 90000)) {
     p.session = u.body.ussdOperation === "mt-fin" ? null : u.body.sessionId;
-    return { head: "Bhalo Achen", body: u.body.message, input: p.session ? p.buf ?? "" : "" };
+    return { head: "DailyNod", body: u.body.message, input: p.session ? p.buf ?? "" : "" };
   }
   p.session = null;
   const m = sms.at(-1);
   if (m) return { head: `SMS ${sms.length > 1 ? `(${sms.length})` : ""}  from ${state.shortcode ?? "21213"}`, body: m.body.message, input: p.buf ?? "" };
-  if (p === phones.parent) return { head: "12:00", body: state.parent ? "Dial *213*7# for\nBhalo Achen" : "Not signed up yet", input: p.buf };
+  if (p === phones.parent) return { head: "12:00", body: state.parent ? "Dial *213*7# for\nDailyNod" : "Not signed up yet", input: p.buf };
   return { head: "12:00", body: "No messages", input: "" };
 }
 
@@ -168,8 +168,8 @@ async function refresh() {
   $("#go").disabled = !s.parent;
   if (s.parent) {
     for (const p of [phones.rahim, phones.shila]) {
-      $("[data-sms=join]", p.el).textContent = `SMS: BA JOIN ${s.parent.code} ${p.name}`;
-      $("[data-sms=ok]", p.el).textContent = `SMS: BA OK ${s.parent.code}`;
+      $("[data-sms=join]", p.el).textContent = `SMS: NOD JOIN ${s.parent.code} ${p.name}`;
+      $("[data-sms=ok]", p.el).textContent = `SMS: NOD OK ${s.parent.code}`;
     }
     const want = `/?p=${s.parent.token}&demo`;
     if (!$("#dash").contentWindow.location.href.includes(s.parent.token)) $("#dash").src = want;
@@ -190,7 +190,7 @@ $("#ph-parent .keys").addEventListener("click", async (e) => {
     parent.buf = "";
     if (parent.session) await post("/api/demo/phone", { type: "ussd", from: parent.addr, op: "mo-cont", sessionId: parent.session, message: typed });
     else if (typed.startsWith("*")) await post("/api/demo/phone", { type: "ussd", from: parent.addr, op: "mo-init", message: typed });
-    else if (typed) await post("/api/demo/phone", { type: "sms", from: parent.addr, message: `BA ${typed}` });
+    else if (typed) await post("/api/demo/phone", { type: "sms", from: parent.addr, message: `NOD ${typed}` });
     setTimeout(refresh, 250);
   } else parent.buf += k;
   draw();
@@ -208,7 +208,7 @@ for (const p of [phones.rahim, phones.shila]) {
       return;
     }
     if (!kind || !state.parent) return;
-    const message = kind === "join" ? `BA JOIN ${state.parent.code} ${p.name}` : `BA OK ${state.parent.code}`;
+    const message = kind === "join" ? `NOD JOIN ${state.parent.code} ${p.name}` : `NOD OK ${state.parent.code}`;
     await post("/api/demo/phone", { type: "sms", from: p.addr, message });
     setTimeout(refresh, 250);
   });

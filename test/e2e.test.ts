@@ -12,7 +12,7 @@ import { DatabaseSync } from "node:sqlite";
 const MOCK = process.env.APPLINK_MOCK ?? join(homedir(), ".claude/plugins/cache/applink/applink/1.0.0/scripts/mock-applink.mjs");
 const MP = 41000 + Math.floor(Math.random() * 1000), SP = MP + 1000;
 const M = `http://127.0.0.1:${MP}`, S = `http://127.0.0.1:${SP}`;
-const dir = mkdtempSync(join(tmpdir(), "bhalo-e2e-"));
+const dir = mkdtempSync(join(tmpdir(), "dailynod-e2e-"));
 const kids: ChildProcess[] = [];
 
 const RAHIM = "tel:8801911000001", SHILA = "tel:8801411000002";
@@ -68,16 +68,16 @@ test("sign-up with OTP consent, then two family members join by SMS", async () =
   parent = (await get(`${S}/api/demo/state`)).parent.subscriber_id;
   assert.match(code, /^\d{4}$/);
 
-  await phone(RAHIM, "sms", `BA JOIN ${code} Rahim`);
-  await phone(SHILA, "sms", `BA JOIN ${code} Shila`);
+  await phone(RAHIM, "sms", `NOD JOIN ${code} Rahim`);
+  await phone(SHILA, "sms", `NOD JOIN ${code} Shila`);
   assert.deepEqual((await dash()).caregivers.map((c: { name: string }) => c.name), ["Rahim", "Shila"]);
   assert.match((await smsTo(SHILA))[0], /thank you Shila/);
 });
 
-test("parent presses 3 on the USSD push: first caregiver alerted, BA OK closes it", async () => {
+test("parent presses 3 on the USSD push: first caregiver alerted, NOD OK closes it", async () => {
   await post(`/api/p/${token}/checkin`, {});
   const push = await until(async () => (await outbound()).findLast((o) => o.service === "ussd-send" && o.body.ussdOperation === "mt-init"), "USSD push");
-  assert.match(push.body.message ?? "", /^Bhalo Achen\? Rokeya/);
+  assert.match(push.body.message ?? "", /^DailyNod: Rokeya, kemon achen\?/);
 
   await phone(parent, "ussd", "3", { op: "mo-cont", sessionId: "e2e-1" });
   const alert = await until(async () => (await smsTo(RAHIM)).find((m) => m.includes("ALERT")), "alert to Rahim");
@@ -85,7 +85,7 @@ test("parent presses 3 on the USSD push: first caregiver alerted, BA OK closes i
   assert.ok(alert.length <= 160 && /^[\x20-\x7E]*$/.test(alert), "alert SMS is one ASCII part");
   assert.equal((await smsTo(SHILA)).filter((m) => m.includes("ALERT")).length, 0, "Shila not bothered yet");
 
-  await phone(RAHIM, "sms", `BA OK ${code}`);
+  await phone(RAHIM, "sms", `NOD OK ${code}`);
   const cur = (await dash()).current;
   assert.equal(cur.state, "resolved");
   assert.equal(cur.closed_by, "Rahim");
@@ -112,7 +112,7 @@ test("delivery report: Rahim's phone is off, so Shila is alerted at once, not af
   assert.ok(Date.now() - t0 < 2000, "did not wait for the 2.5 s escalation timer");
   const events = (await dash()).events.map((e: { text: string }) => e.text);
   assert.equal(events.filter((t: string) => t.includes("could not reach Rahim")).length, 1);
-  await phone(SHILA, "sms", `BA OK ${code}`);
+  await phone(SHILA, "sms", `NOD OK ${code}`);
   assert.equal((await dash()).current.closed_by, "Shila");
 });
 
@@ -131,20 +131,20 @@ test("callbacks: forged or repeated payloads get S1000 and are ignored", async (
   };
   const sms = { version: "1.0", applicationId: "APP_000375", encoding: "0" };
   const before = (await outbound()).length;
-  await cb("/applink/sms", { ...sms, sourceAddress: "tel:all", message: `BA JOIN ${code} Everyone`, requestId: "f1" });
-  await cb("/applink/sms", { ...sms, applicationId: "APP_999999", sourceAddress: "tel:8801911000009", message: `BA JOIN ${code} Eve`, requestId: "f2" });
+  await cb("/applink/sms", { ...sms, sourceAddress: "tel:all", message: `NOD JOIN ${code} Everyone`, requestId: "f1" });
+  await cb("/applink/sms", { ...sms, applicationId: "APP_999999", sourceAddress: "tel:8801911000009", message: `NOD JOIN ${code} Eve`, requestId: "f2" });
   await cb("/applink/sms", "not json" as unknown as object);
   await cb("/applink/subscription", { applicationId: "APP_000375", password: "wrong", subscriberId: parent, status: "UNREGISTERED", timeStamp: "2612140900", version: "1.0" });
   await cb("/applink/subscription", { applicationId: "APP_000375", subscriberId: parent, status: "UNREGISTERED", timeStamp: "2612140901", version: "1.0" });
   await cb("/applink/ussd", { ...sms, sourceAddress: "tel:all", message: "*213#", sessionId: "s1", ussdOperation: "mo-init", requestId: "f3" });
-  await cb("/applink/sms", { ...sms, sourceAddress: "tel:8801911000008", message: "BA 1" }); // no requestId
+  await cb("/applink/sms", { ...sms, sourceAddress: "tel:8801911000008", message: "NOD 1" }); // no requestId
   await sleep(300);
   assert.equal((await dash()).caregivers.length, 2, "no forged caregiver");
   assert.equal((await dash()).status, "active", "forged unsubscribe ignored");
   assert.equal((await outbound()).length, before, "nothing sent, nobody texted");
 
   // The same real message delivered twice is handled once.
-  const join = { ...sms, sourceAddress: "tel:8801911000003", message: `BA JOIN ${code} Nila`, requestId: "dup-1" };
+  const join = { ...sms, sourceAddress: "tel:8801911000003", message: `NOD JOIN ${code} Nila`, requestId: "dup-1" };
   await cb("/applink/sms", join);
   await cb("/applink/sms", join);
   await until(async () => (await dash()).caregivers.length === 3, "Nila joins");
@@ -154,7 +154,7 @@ test("callbacks: forged or repeated payloads get S1000 and are ignored", async (
 
 test("guessing family codes stops after 5 tries; other sites cannot trigger an OTP", async () => {
   const guesser = "tel:8801911000077";
-  for (let i = 0; i < 7; i++) await phone(guesser, "sms", `BA JOIN ${String((Number(code) + 1 + i) % 10000).padStart(4, "0")} X`);
+  for (let i = 0; i < 7; i++) await phone(guesser, "sms", `NOD JOIN ${String((Number(code) + 1 + i) % 10000).padStart(4, "0")} X`);
   assert.equal((await smsTo(guesser)).length, 5, "replies stop after 5 wrong codes");
   const r = await fetch(`${S}/api/enrol`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: '{"name":"a","childName":"b","msisdn":"01911223344"}' });
   assert.equal(r.status, 415);
