@@ -9,6 +9,6 @@
     "start": "node --env-file=.env src/server.ts",
     "demo": "node --env-file=.env.demo src/server.ts",
     "test": "node --test test/logic.test.ts",
-    "test:e2e": "node --test --test-concurrency=1 test/e2e.test.ts test/e2e-sms.test.ts"
+    "test:e2e": "node --test --test-concurrency=1 test/e2e.test.ts test/e2e-sms.test.ts test/e2e-daily.test.ts"
   }
 }

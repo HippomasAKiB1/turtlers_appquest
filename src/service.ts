@@ -206,9 +206,16 @@ export async function onSms(cb: SmsCallback) {
     return sms(parent.id, [from], `DailyNod: ${REPLY[cmd.code]}`); // an SMS answer needs a visible "got it"
   }
   if (cmd.kind === "leave" && parent?.status === "active") {
-    await stopService(parent); // throws if Applink does not confirm; the parent can text again
+    try {
+      await stopService(parent);
+    } catch (e) { // a consent action must never fail silently
+      log(parent.id, "system", `Stop by SMS failed: ${(e as Error).message}`);
+      return sms(parent.id, [from], `DailyNod: we could not stop the service just now. Please text NOD STOP to ${SHORTCODE} again.`);
+    }
     return sms(0, [from], "DailyNod: service bondho. No more check-ins or charges. Your family can sign you up again.");
   }
+  // An answer we cannot match means a parent's reply is lost and caregivers get a false alarm: make it visible.
+  if (cmd.kind === "answer") console.warn(`[dailynod] answer "${cmd.code}" from unmatched sender ${A.mask(from)}`);
 
   if ((cmd.kind === "join" || cmd.kind === "ok") && guessing(from)) return; // 5 wrong codes in an hour: stop answering
 
