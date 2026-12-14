@@ -8,7 +8,7 @@
 
 ![The demo: the parent's button phone, two caregivers' phones and the family dashboard during an alert](docs/proposal/demo.png)
 
-Every morning the parent's phone shows one question, pushed over USSD:
+Every morning the parent's phone gets one question. Applink has paused USSD for an upgrade, so for now it comes by SMS and the parent texts back `NOD 1`. Once USSD is back, it is a pushed menu (already built, and what the demo shows):
 
 ```
 DailyNod: Rokeya Begum, kemon achen?
@@ -30,10 +30,10 @@ AppQuest 2.0 entry · Theme 2, Human Potential, Health & Society · Category 06,
 
 | Applink API | What it does in DailyNod |
 |---|---|
-| **USSD** (`mt-init`, `mo-init`, `mo-cont`, `mt-fin`) | Pushes the morning check-in to the parent's handset. The parent can also dial in at any time to report a problem or press SOS, and can stop the service from the same menu. |
-| **SMS** (send, receive, delivery reports) | Caregivers join by texting `NOD JOIN <family code> <name>`. Alerts go out one caregiver at a time, and `NOD OK <code>` closes an alert and tells the others to stand down. Every alert asks for a delivery report: if it comes back undeliverable (phone off, dead number), the next caregiver is alerted at once instead of after the wait. `NOD 1/2/3/9` by SMS is the fallback if USSD push is unavailable. |
+| **USSD** (`mt-init`, `mo-init`, `mo-cont`, `mt-fin`). Paused by Applink for an upgrade: built, and tested end to end on Applink's mock. | Pushes the morning check-in to the parent's handset. The parent can also dial in at any time to report a problem or press SOS, and can stop the service from the same menu. |
+| **SMS** (send, receive, delivery reports) | Caregivers join by texting `NOD JOIN <family code> <name>`. Alerts go out one caregiver at a time, and `NOD OK <code>` closes an alert and tells the others to stand down. Every alert asks for a delivery report: if it comes back undeliverable (phone off, dead number), the next caregiver is alerted at once instead of after the wait. While USSD is paused, the morning question goes by SMS: the parent texts `NOD 1/2/3/9` to answer and gets a short "got it" reply, or `NOD STOP` to end the service (`CHECKIN_CHANNEL=sms`, the live setting). |
 | **OTP** | The child signs the parent up on the web. The code goes to the parent's own phone, so entering it proves the parent agreed. Verifying it activates the subscription. |
-| **Subscription** | Tk 2/day on the parent's line. The subscriber-notification callback keeps our local copy in sync, and unsubscribe works from the dashboard or the parent's USSD menu. |
+| **Subscription** | Tk 2/day on the parent's line. The subscriber-notification callback keeps our local copy in sync, and unsubscribe works from the dashboard, by the parent texting `NOD STOP`, or from the USSD menu. |
 
 **Consent is built in.** Nobody gets a message unless they opted in. The parent opts in with OTP plus subscription. Caregivers opt in by texting us first from their own phone.
 
@@ -52,11 +52,11 @@ npm run demo
 # 3. Open http://localhost:3210/demo
 ```
 
-Tests: `npm test` runs the unit tests for the check-in and escalation rules. `npm run test:e2e` starts the real server against Applink's mock, plays the whole story (sign-up, joins, an "unwell" answer, `NOD OK`, then a silent morning that escalates to every caregiver) and fails if the mock marks any request as invalid. Set `APPLINK_MOCK` to the mock's path if it is not in the default plugin location. GitHub Actions runs both on every push.
+Tests: `npm test` runs the unit tests for the check-in and escalation rules. `npm run test:e2e` starts the real server against Applink's mock, plays the whole story (sign-up, joins, an "unwell" answer, `NOD OK`, then a silent morning that escalates to every caregiver) twice, once with the morning question by USSD and once by SMS, and fails if the mock marks any request as invalid. Set `APPLINK_MOCK` to the mock's path if it is not in the default plugin location. GitHub Actions runs both on every push.
 
 The demo page has three button phones (the parent, a neighbour and a niece) next to the live dashboard. They send exactly the callback payloads Applink sends. Underneath, the page shows every request our app made to Applink, with the mock's verdict on each.
 
-**To go live,** copy `.env.example` to `.env` and fill in the app ID, password and endpoint URLs from the Applink portal. Then register these callback URLs: `/applink/sms`, `/applink/ussd`, `/applink/subscription`, and `/applink/sms-report` as the delivery report URL. Set `APPLINK_CALLBACK_IPS` to the addresses Applink calls back from; the server refuses to start without it. Run with `npm start`.
+**To go live,** copy `.env.example` to `.env` and fill in the app ID, password and endpoint URLs from the Applink portal. Then register these callback URLs: `/applink/sms`, `/applink/subscription`, `/applink/sms-report` as the delivery report URL, and `/applink/ussd` once Applink's USSD is back. Set `APPLINK_CALLBACK_IPS` to the addresses Applink calls back from; the server refuses to start without it. Run with `npm start`.
 
 ## Code map
 
@@ -73,7 +73,8 @@ The demo page has three button phones (the parent, a neighbour and a niece) next
 
 ## Open questions for Applink support
 
-- Is app-initiated USSD (`mt-init`) enabled for our application, and what `sessionId` format should we use? If not, set `CHECKIN_CHANNEL=sms`.
+- USSD is paused on Applink for an upgrade (Applink support, 14 Dec 2026). When it returns: which keyword on service code 213 (every three-digit keyword we tried was taken), is `mt-init` enabled, and what `sessionId` format should we use? Then set `CHECKIN_CHANNEL=ussd`.
+- Does the parent pay anything to text `NOD 1` to 21213 (mobile-originated traffic charging is off)?
 - Can MT SMS reach caregivers who messaged our shortcode but are not paying subscribers?
 - Which source IPs do callbacks come from (for `APPLINK_CALLBACK_IPS`)?
 - Is number masking on for our app? Caregiver codes work either way, but it changes how numbers appear on the dashboard.

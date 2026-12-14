@@ -51,7 +51,7 @@
     <div style="flex:1">
       <h1>DailyNod</h1>
       <p class="big">One nod a day says "I am fine". A daily "are you okay?" for parents who live alone. It works on any Banglalink phone, including basic button phones, and silence is the alarm.</p>
-      <p>Every morning the parent gets one USSD question and presses a key. If they say they need help, or do not answer at all, a neighbour who agreed to help gets an SMS. Their child, often in Dhaka or abroad, sees it all live on a web dashboard. The parent needs no smartphone, no app and no internet.</p>
+      <p>Every morning the parent gets one question on their phone and answers with one key. If they say they need help, or do not answer at all, a neighbour who agreed to help gets an SMS. Their child, often in Dhaka or abroad, sees it all live on a web dashboard. The parent needs no smartphone, no app and no internet.</p>
     </div>
     <div class="phone"><div class="lcd">DailyNod: Rokeya,
 kemon achen?
@@ -78,7 +78,7 @@ kemon achen?
   <div class="kicker">P2</div>
   <h2>Executive summary</h2>
   <p class="big">Many elderly Bangladeshis now live alone while their children work in another city or another country. When something goes wrong at home, the first person to know is often whoever happens to call that evening.</p>
-  <p>DailyNod turns one keypress a day into a safety net. Each morning the parent's phone shows a USSD menu: <b>1</b> fine, <b>2</b> needs medicine, <b>3</b> unwell, <b>9</b> SOS. A "1" turns the family dashboard green. Any other answer, or no answer within the grace period, sends an SMS to the first caregiver who opted in, usually a neighbour. If they do not reply <code>NOD OK</code>, the next caregiver gets an SMS.</p>
+  <p>DailyNod turns one keypress a day into a safety net. Each morning the parent's phone gets one question, by SMS today and as a USSD menu once Applink's USSD upgrade is done: <b>1</b> fine, <b>2</b> needs medicine, <b>3</b> unwell, <b>9</b> SOS. A "1" turns the family dashboard green. Any other answer, or no answer within the grace period, sends an SMS to the first caregiver who opted in, usually a neighbour. If they do not reply <code>NOD OK</code>, the next caregiver gets an SMS.</p>
   <h3>Why it is different</h3>
   <ul>
     <li><b>Silence is the signal.</b> Most safety apps need the person in trouble to act. Here, doing nothing raises the alarm, which is when it matters most.</li>
@@ -89,7 +89,7 @@ kemon achen?
   <h3>Business in one line</h3>
   <p>Tk 2 a day on the parent's Banglalink line, paid in practice by children who already top up that line from Dhaka or abroad. It gives Banglalink a reason to keep the parent's SIM active and its balance topped up.</p>
   <h3>What exists today</h3>
-  <p>A working product on four Applink APIs: USSD, SMS, OTP and Subscription. It includes web sign-up, a live family dashboard, the escalation engine, and unit and end-to-end tests that run on every push. Every request passes Applink's validating mock. The next step is Applink's production approval.</p>
+  <p>A working product on Applink's SMS, OTP and Subscription APIs, with USSD built and tested on Applink's mock, ready for when Applink's USSD upgrade is done. It includes web sign-up, a live family dashboard, the escalation engine, and unit and end-to-end tests that run on every push. Every request passes Applink's validating mock. The next step is Applink's production approval.</p>
   <footer><span>DailyNod · AppQuest 2.0</span><span>P2 · Executive summary</span></footer>
 </section>
 
@@ -130,7 +130,7 @@ kemon achen?
   <h3>Who does what</h3>
   <table>
     <tr><th style="width:34mm">Person</th><th>What they do</th><th style="width:40mm">What they need</th></tr>
-    <tr><td>Parent</td><td>Answers the morning menu with one key. Can dial in any time to report a problem, or to stop the service.</td><td>Any Banglalink phone</td></tr>
+    <tr><td>Parent</td><td>Answers the morning question with one key, today by texting <code>NOD 1</code>. Texts <code>NOD STOP</code> to stop the service.</td><td>Any Banglalink phone</td></tr>
     <tr><td>Caregiver (neighbour, relative)</td><td>Joins by texting <code>NOD JOIN 4384 Rahim</code>. Gets an SMS only when needed, and replies <code>NOD OK 4384</code> after checking.</td><td>Any Banglalink phone</td></tr>
     <tr><td>Child / family</td><td>Signs the parent up together with them, then watches the live dashboard: today's answer, the week, who was told and when.</td><td>Any browser</td></tr>
   </table>
@@ -140,7 +140,7 @@ kemon achen?
     <li><b>Ordered escalation, not a broadcast.</b> One person is asked at a time, so caregivers are not spammed, and responsibility is clear.</li>
     <li><b>Sign-up happens together.</b> The OTP goes to the parent's own phone and is entered with the parent present, never read out over a call.</li>
     <li><b>Early warning, not only alarms.</b> The dashboard spots patterns across the week, e.g. "Rokeya asked for medicine 2 times this week", so the family can act before it becomes an emergency.</li>
-    <li><b>Easy to stop.</b> Option 0 on the parent's own menu unsubscribes, and so does a button on the dashboard. Caregivers leave with <code>NOD STOP</code>.</li>
+    <li><b>Easy to stop.</b> The parent texts <code>NOD STOP</code>, or the family presses a button on the dashboard. Caregivers leave the same way.</li>
   </ul>
   <footer><span>DailyNod · AppQuest 2.0</span><span>P4 · Proposed solution</span></footer>
 </section>
@@ -177,23 +177,22 @@ kemon achen?
   <h2>Applink integration: four APIs, each doing a real job</h2>
   <table>
     <tr><th style="width:30mm">API</th><th>Used for</th><th style="width:52mm">Calls and callbacks</th></tr>
-    <tr><td><b>USSD</b></td><td>The morning check-in, pushed to the handset. The parent can also dial in for SOS, or to stop the service.</td><td><code>/ussd/send</code> with mt-init, mt-cont and mt-fin. USSD callback with mo-init and mo-cont.</td></tr>
-    <tr><td><b>SMS</b></td><td>Caregiver opt-in, ordered alerts, "stand down" messages. Delivery reports: an undeliverable alert moves to the next caregiver at once. Fallback check-in by SMS reply.</td><td><code>/sms/send</code>, SMS receive callback, delivery report callback</td></tr>
+    <tr><td><b>USSD</b> (paused by Applink for an upgrade)</td><td>The morning check-in, pushed to the handset; tested on Applink's mock. Until USSD returns, the same question goes by SMS.</td><td><code>/ussd/send</code> with mt-init, mt-cont and mt-fin. USSD callback with mo-init and mo-cont.</td></tr>
+    <tr><td><b>SMS</b></td><td>Caregiver opt-in, ordered alerts, "stand down" messages. Delivery reports: an undeliverable alert moves to the next caregiver at once. The morning check-in while USSD is paused.</td><td><code>/sms/send</code>, SMS receive callback, delivery report callback</td></tr>
     <tr><td><b>OTP</b></td><td>Proves the parent agrees at sign-up. Verifying the code activates the subscription.</td><td><code>/otp/request</code>, <code>/otp/verify</code></td></tr>
-    <tr><td><b>Subscription</b></td><td>Tk 2/day on the parent's line, kept in sync from the subscriber notification. Unsubscribe from the menu or the dashboard. Base size for reporting.</td><td><code>/subscription/send</code> (action 0), <code>/subscription/query-base</code>, subscriber notification</td></tr>
+    <tr><td><b>Subscription</b></td><td>Tk 2/day on the parent's line, kept in sync from the subscriber notification. Unsubscribe by SMS or from the dashboard. Base size for reporting.</td><td><code>/subscription/send</code> (action 0), <code>/subscription/query-base</code>, subscriber notification</td></tr>
   </table>
   <h3>Flow 1: Sign-up</h3>
   <div class="flow"><b>Web</b><span>The child enters the parent's name and Banglalink number, and the price is shown before any consent.</span>
     <b>OTP</b><span><code>/otp/request</code> sends a code to the parent's phone. Together, they enter it, and <code>/otp/verify</code> activates the subscription.</span>
     <b>SMS</b><span>Neighbours text <code>NOD JOIN &lt;family code&gt; &lt;name&gt;</code>, and we confirm by SMS.</span></div>
   <h3>Flow 2: Morning check-in</h3>
-  <div class="flow"><b>USSD</b><span>mt-init: "DailyNod: Rokeya, kemon achen? 1 Bhalo achi 2 Oshudh lagbe 3 Shorir kharap 9 SOS".</span>
-    <b>Answer</b><span>mo-cont "1" → mt-fin "Dhonnobad! Bhalo thakben." → dashboard green.</span></div>
+  <div class="flow"><b>SMS today</b><span>"DailyNod: Rokeya, kemon achen? Text NOD 1 bhalo achi, ... to 21213". She texts <code>NOD 1</code> and gets "Dhonnobad! Bhalo thakben."</span>
+    <b>USSD next</b><span>mt-init menu "1 Bhalo achi 2 Oshudh lagbe 3 Shorir kharap 9 SOS", mo-cont "1", mt-fin "Dhonnobad!". Either way the dashboard turns green.</span></div>
   <h3>Flow 3: Silence or a problem</h3>
   <div class="flow"><b>Trigger</b><span>A key 2, 3 or 9, or no answer by the deadline.</span>
     <b>SMS</b><span>An alert to caregiver #1, then #2 if nobody replies <code>NOD OK</code>, or at once if the delivery report says #1's phone is off.</span>
     <b>Close</b><span><code>NOD OK 4384</code> from a caregiver, or a late "1" from the parent. The other caregivers are told to stand down.</span></div>
-  <p class="src">Questions for Applink support at go-live: whether mt-init is enabled for our app (if not, the check-in falls back to SMS), whether SMS can reach caregivers who are not subscribers, and the number-masking setting.</p>
   <footer><span>DailyNod · AppQuest 2.0</span><span>P6 · Applink integration</span></footer>
 </section>
 
