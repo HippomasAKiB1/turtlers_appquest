@@ -14,6 +14,9 @@ export const ANSWERS: Record<string, string> = {
 // USSD screens are plain ASCII, < 160 chars.
 export const checkinMenu = (name: string) =>
   `DailyNod: ${name}, kemon achen?\n1 Bhalo achi\n2 Oshudh lagbe\n3 Shorir kharap\n9 SOS`.slice(0, 160);
+// The SMS check-in, used while Applink's USSD is paused: one ASCII part.
+export const checkinSms = (name: string, shortcode: string) =>
+  `DailyNod: ${name}, kemon achen? Text NOD 1 bhalo achi, NOD 2 oshudh lagbe, NOD 3 shorir kharap or NOD 9 SOS to ${shortcode}`;
 export const dialInMenu = (name: string) => `${checkinMenu(name)}\n0 Service bondho`.slice(0, 160);
 
 export type Sms =

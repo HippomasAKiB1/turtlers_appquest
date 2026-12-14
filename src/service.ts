@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import * as A from "./applink.ts";
 import { one, all, run, log, type Parent, type Caregiver, type CheckinRow } from "./db.ts";
-import { ANSWERS, checkinMenu, dialInMenu, parseSms, onAnswer, onTick, alertSms, onDeliveryReport as onDeliveryReportRule, weekPattern, type Checkin } from "./logic.ts";
+import { ANSWERS, checkinMenu, checkinSms, dialInMenu, parseSms, onAnswer, onTick, alertSms, onDeliveryReport as onDeliveryReportRule, weekPattern, type Checkin } from "./logic.ts";
 
 const num = (v: string | undefined, d: number) => (v ? Number(v) : d);
 export const T = {
@@ -118,7 +118,7 @@ export async function startCheckin(p: Parent) {
     p.id, dhakaDay(t), sessionId, t + T.noAnswerMs, t);
   log(p.id, "checkin", `Morning check-in sent to ${p.name} (${CHANNEL.toUpperCase()}).`);
   if (sessionId) await safely(p.id, "USSD push", () => A.sendUssd(sessionId, p.subscriber_id, checkinMenu(p.name), "mt-init"));
-  else await sms(p.id, [p.subscriber_id], `DailyNod: ${p.name}, kemon achen? Text NOD 1 bhalo achi, NOD 2 oshudh lagbe, NOD 3 shorir kharap or NOD 9 SOS to ${SHORTCODE}`);
+  else await sms(p.id, [p.subscriber_id], checkinSms(p.name, SHORTCODE));
 }
 
 async function answer(p: Parent, code: string, via: string) {
@@ -201,7 +201,14 @@ export async function onSms(cb: SmsCallback) {
   const cmd = parseSms(cb.message);
   const parent = parentByAddress(from);
 
-  if (cmd.kind === "answer" && parent?.status === "active") return answer(parent, cmd.code, "SMS");
+  if (cmd.kind === "answer" && parent?.status === "active") {
+    await answer(parent, cmd.code, "SMS");
+    return sms(parent.id, [from], `DailyNod: ${REPLY[cmd.code]}`); // an SMS answer needs a visible "got it"
+  }
+  if (cmd.kind === "leave" && parent?.status === "active") {
+    await stopService(parent); // throws if Applink does not confirm; the parent can text again
+    return sms(0, [from], "DailyNod: service bondho. No more check-ins or charges. Your family can sign you up again.");
+  }
 
   if ((cmd.kind === "join" || cmd.kind === "ok") && guessing(from)) return; // 5 wrong codes in an hour: stop answering
 

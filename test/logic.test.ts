@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseSms, onAnswer, onTick, onDeliveryReport, weekPattern, checkinMenu, alertSms, type Checkin } from "../src/logic.ts";
+import { parseSms, onAnswer, onTick, onDeliveryReport, weekPattern, checkinMenu, checkinSms, alertSms, type Checkin } from "../src/logic.ts";
 
 const t = { noAnswerMs: 1000, escalateMs: 500 };
 const waiting = (due = 1000): Checkin => ({ state: "waiting", level: -1, due_at: due, reason: null });
@@ -47,7 +47,7 @@ test("no caregivers: goes straight to unreached so the dashboard shows red", () 
 });
 
 test("USSD/SMS text stays ASCII and within 160 chars", () => {
-  for (const s of [checkinMenu("Rokeya Begum"), alertSms("Rokeya Begum", "SOS", "4821", "21213"), alertSms("x".repeat(30), "Shorir kharap (unwell)", "4821", "21213")]) {
+  for (const s of [checkinMenu("Rokeya Begum"), alertSms("Rokeya Begum", "SOS", "4821", "21213"), alertSms("x".repeat(30), "Shorir kharap (unwell)", "4821", "21213"), checkinSms("x".repeat(30), "21213")]) {
     assert.ok(s.length <= 160, s);
     assert.match(s, /^[\x00-\x7F]*$/);
   }

@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { DatabaseSync } from "node:sqlite";
 
+// The parent's morning question goes by USSD (demo) or SMS (live while Applink's USSD is paused); test/e2e-sms.test.ts runs this file as SMS.
+const CHANNEL = process.env.E2E_CHANNEL === "sms" ? "sms" : "ussd";
 const MOCK = process.env.APPLINK_MOCK ?? join(homedir(), ".claude/plugins/cache/applink/applink/1.0.0/scripts/mock-applink.mjs");
 const MP = 41000 + Math.floor(Math.random() * 1000), SP = MP + 1000;
 const M = `http://127.0.0.1:${MP}`, S = `http://127.0.0.1:${SP}`;
@@ -32,7 +34,7 @@ const post = async (path: string, body: unknown) => {
   return j;
 };
 const get = async (url: string) => (await fetch(url)).json();
-type Out = { service: string; verdict: string; body: { destinationAddresses?: string[]; message?: string; ussdOperation?: string } };
+type Out = { service: string; verdict: string; body: { destinationAddresses?: string[]; message?: string; ussdOperation?: string; deliveryStatusRequest?: string } };
 const outbound = async () => (await get(`${S}/api/demo/state`)).outbound as Out[];
 const smsTo = async (addr: string) => (await outbound())
   .filter((o) => o.service === "sms-send" && o.body.destinationAddresses?.includes(addr)).map((o) => o.body.message ?? "");
@@ -42,6 +44,19 @@ const dash = async () => get(`${S}/api/p/${token}`);
 const phone = (from: string, type: "sms" | "ussd", message: string, extra: object = {}) =>
   post("/api/demo/phone", { from, type, message, ...extra });
 
+let sid = 0;
+/** Starts a check-in and answers it on the parent's phone, over whichever channel this run uses. */
+async function checkinAndAnswer(key: string) {
+  const n = (await outbound()).length;
+  await post(`/api/p/${token}/checkin`, {});
+  const q = await until(async () => (await outbound()).slice(n).find((o) => CHANNEL === "ussd"
+    ? o.service === "ussd-send" && o.body.ussdOperation === "mt-init"
+    : o.service === "sms-send" && o.body.destinationAddresses?.includes(parent)), "morning question");
+  assert.match(q.body.message ?? "", /^DailyNod: Rokeya, kemon achen\?/);
+  if (CHANNEL === "ussd") await phone(parent, "ussd", key, { op: "mo-cont", sessionId: `e2e-${++sid}` });
+  else await phone(parent, "sms", `NOD ${key}`);
+}
+
 before(async () => {
   assert.ok(existsSync(MOCK), `Applink mock not found at ${MOCK}. Set APPLINK_MOCK (see README).`);
   kids.push(spawn(process.execPath, [MOCK, "--port", String(MP)], { stdio: "ignore" }));
@@ -50,7 +65,7 @@ before(async () => {
     .map(([k, v]) => [k, String(v).replace("127.0.0.1:8089", `127.0.0.1:${MP}`)]));
   kids.push(spawn(process.execPath, ["src/server.ts"], {
     stdio: ["ignore", "ignore", "inherit"],
-    env: { ...process.env, ...demo, PORT: String(SP), DB_PATH: join(dir, "e2e.db"), NO_ANSWER_MS: "300", ESCALATE_MS: "2500" },
+    env: { ...process.env, ...demo, CHECKIN_CHANNEL: CHANNEL, PORT: String(SP), DB_PATH: join(dir, "e2e.db"), NO_ANSWER_MS: "300", ESCALATE_MS: "2500" },
   }));
   await until(() => get(`${M}/__report`).then(() => true), "mock");
   await until(() => get(`${S}/api/demo/state`).then(() => true), "server");
@@ -74,12 +89,9 @@ test("sign-up with OTP consent, then two family members join by SMS", async () =
   assert.match((await smsTo(SHILA))[0], /thank you Shila/);
 });
 
-test("parent presses 3 on the USSD push: first caregiver alerted, NOD OK closes it", async () => {
-  await post(`/api/p/${token}/checkin`, {});
-  const push = await until(async () => (await outbound()).findLast((o) => o.service === "ussd-send" && o.body.ussdOperation === "mt-init"), "USSD push");
-  assert.match(push.body.message ?? "", /^DailyNod: Rokeya, kemon achen\?/);
-
-  await phone(parent, "ussd", "3", { op: "mo-cont", sessionId: "e2e-1" });
+test(`parent answers 3 by ${CHANNEL}: first caregiver alerted, NOD OK closes it`, async () => {
+  await checkinAndAnswer("3");
+  if (CHANNEL === "sms") await until(async () => (await smsTo(parent)).some((m) => m.includes("Help asche")), "parent told help is coming");
   const alert = await until(async () => (await smsTo(RAHIM)).find((m) => m.includes("ALERT")), "alert to Rahim");
   assert.match(alert, /Shorir kharap/);
   assert.ok(alert.length <= 160 && /^[\x20-\x7E]*$/.test(alert), "alert SMS is one ASCII part");
@@ -92,11 +104,10 @@ test("parent presses 3 on the USSD push: first caregiver alerted, NOD OK closes 
 });
 
 test("delivery report: Rahim's phone is off, so Shila is alerted at once, not after the wait", async () => {
-  await post(`/api/p/${token}/checkin`, {});
-  await phone(parent, "ussd", "9", { op: "mo-cont", sessionId: "e2e-2" });
+  await checkinAndAnswer("9");
   await until(async () => (await smsTo(RAHIM)).filter((m) => m.includes("SOS")).length === 1, "SOS to Rahim");
   const sent = await outbound();
-  assert.equal(sent.findLast((o) => o.service === "sms-send")?.body.deliveryStatusRequest, "1", "alerts ask for a delivery report");
+  assert.equal(sent.findLast((o) => o.service === "sms-send" && o.body.destinationAddresses?.includes(RAHIM))?.body.deliveryStatusRequest, "1", "alerts ask for a delivery report");
 
   // The requestId Applink gave us for that SMS, as we stored it.
   const db = new DatabaseSync(join(dir, "e2e.db"), { readOnly: true });
@@ -160,14 +171,15 @@ test("guessing family codes stops after 5 tries; other sites cannot trigger an O
   assert.equal(r.status, 415);
 });
 
-test("stop from the dashboard unsubscribes on Applink", async () => {
-  await post(`/api/p/${token}/stop`, {});
-  assert.equal((await dash()).status, "stopped");
+test(CHANNEL === "sms" ? "parent texts NOD STOP: unsubscribed on Applink" : "stop from the dashboard unsubscribes on Applink", async () => {
+  if (CHANNEL === "sms") await phone(parent, "sms", "NOD STOP");
+  else await post(`/api/p/${token}/stop`, {});
+  await until(async () => (await dash()).status === "stopped", "stopped");
 });
 
 test("Applink's mock accepted every request we made", async () => {
   const rep = (await get(`${M}/__report`)) as { service: string; verdict: string; problems: string[] }[];
   assert.deepEqual(rep.filter((r) => r.verdict !== "OK").map((b) => `${b.service}: ${b.problems.join("; ")}`), []);
   const used = new Set(rep.map((r) => r.service));
-  for (const s of ["otp-request", "otp-verify", "ussd-send", "sms-send"]) assert.ok(used.has(s), `used ${s}`);
+  for (const s of ["otp-request", "otp-verify", "sms-send", ...(CHANNEL === "ussd" ? ["ussd-send"] : [])]) assert.ok(used.has(s), `used ${s}`);
 });
