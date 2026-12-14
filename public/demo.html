@@ -123,7 +123,7 @@ function view(p) {
   p.session = null;
   const m = sms.at(-1);
   if (m) return { head: `SMS ${sms.length > 1 ? `(${sms.length})` : ""}  from ${state.shortcode ?? "21213"}`, body: m.body.message, input: p.buf ?? "" };
-  if (p === phones.parent) return { head: "12:00", body: state.parent ? "Dial *213*7# for\nDailyNod" : "Not signed up yet", input: p.buf };
+  if (p === phones.parent) return { head: "12:00", body: state.parent ? "Dial *213*365# for\nDailyNod" : "Not signed up yet", input: p.buf };
   return { head: "12:00", body: "No messages", input: "" };
 }
 
