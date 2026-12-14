@@ -85,8 +85,8 @@ export function onDeliveryReport(c: Checkin, level: number, status: string, now:
   return { ...c, due_at: Math.min(c.due_at, now) };
 }
 
-export function alertSms(parent: string, reason: string, code: string): string {
+export function alertSms(parent: string, reason: string, code: string, shortcode: string): string {
   const head = reason === "SOS" ? "DailyNod SOS" : reason === "No answer" ? "DailyNod" : "DailyNod ALERT";
   const what = reason === "No answer" ? "did not answer today" : `pressed ${reason}`;
-  return `${head}: ${parent} ${what}. Please check on them. Reply NOD OK ${code}`;
+  return `${head}: ${parent} ${what}. Please check on them. Text NOD OK ${code} to ${shortcode}`;
 }

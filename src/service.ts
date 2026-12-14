@@ -118,7 +118,7 @@ export async function startCheckin(p: Parent) {
     p.id, dhakaDay(t), sessionId, t + T.noAnswerMs, t);
   log(p.id, "checkin", `Morning check-in sent to ${p.name} (${CHANNEL.toUpperCase()}).`);
   if (sessionId) await safely(p.id, "USSD push", () => A.sendUssd(sessionId, p.subscriber_id, checkinMenu(p.name), "mt-init"));
-  else await sms(p.id, [p.subscriber_id], `DailyNod: ${p.name}, kemon achen? Reply NOD 1 bhalo achi, NOD 2 oshudh lagbe, NOD 3 shorir kharap, NOD 9 SOS`);
+  else await sms(p.id, [p.subscriber_id], `DailyNod: ${p.name}, kemon achen? Text NOD 1 bhalo achi, NOD 2 oshudh lagbe, NOD 3 shorir kharap or NOD 9 SOS to ${SHORTCODE}`);
 }
 
 async function answer(p: Parent, code: string, via: string) {
@@ -164,7 +164,7 @@ export async function sweep() {
         const cg = cgs[notify];
         log(p.id, "alert", `SMS alert sent to ${cg.name} (${next.reason}).`);
         await safely(p.id, "SMS", async () => {
-          const res = await A.sendSms([cg.address], alertSms(p.name, next.reason ?? "", p.code), true);
+          const res = await A.sendSms([cg.address], alertSms(p.name, next.reason ?? "", p.code, SHORTCODE), true);
           run("INSERT INTO alert_sends (request_id, address, checkin_id, level) VALUES (?, ?, ?, ?)",
             String(res.requestId ?? ""), cg.address, row.id, notify);
         });
@@ -218,7 +218,7 @@ export async function onSms(cb: SmsCallback) {
     const name = cmd.name || `Caregiver ${from.slice(-3)}`;
     run("INSERT OR IGNORE INTO caregivers (parent_id, address, name, joined_at) VALUES (?, ?, ?, ?)", p.id, from, name, now());
     log(p.id, "join", `${name} joined as caregiver #${caregiversOf(p.id).length}.`);
-    return sms(p.id, [from], `DailyNod: thank you ${name}. We will SMS you ONLY if ${p.name} needs help. Reply NOD STOP to leave.`);
+    return sms(p.id, [from], `DailyNod: thank you ${name}. We will SMS you ONLY if ${p.name} needs help. Text NOD STOP to ${SHORTCODE} to leave.`);
   }
 
   if (cmd.kind === "ok") {

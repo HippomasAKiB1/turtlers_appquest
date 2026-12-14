@@ -47,7 +47,7 @@ test("no caregivers: goes straight to unreached so the dashboard shows red", () 
 });
 
 test("USSD/SMS text stays ASCII and within 160 chars", () => {
-  for (const s of [checkinMenu("Rokeya Begum"), alertSms("Rokeya Begum", "SOS", "4821")]) {
+  for (const s of [checkinMenu("Rokeya Begum"), alertSms("Rokeya Begum", "SOS", "4821", "21213"), alertSms("x".repeat(30), "Shorir kharap (unwell)", "4821", "21213")]) {
     assert.ok(s.length <= 160, s);
     assert.match(s, /^[\x00-\x7F]*$/);
   }
