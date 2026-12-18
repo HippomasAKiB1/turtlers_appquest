@@ -26,7 +26,7 @@ The child, often working in Dhaka or abroad, sees it all live on a web dashboard
 
 AppQuest 2.0 entry by team Turtlers (American International University-Bangladesh) · Theme 2, Human Potential, Health & Society · Category 06, Accessibility, Assistive Tech & Inclusion.
 
-[Proposal (PDF)](docs/proposal/DailyNod-Proposal.pdf) · [Demo video (90 s)](docs/video/dailynod-demo.mp4)
+[Proposal (PDF)](docs/proposal/DailyNod-Proposal.pdf) · [Demo video with narration (95 s)](docs/video/dailynod-demo.mp4)
 
 ## Status (18 December 2026)
 
@@ -78,7 +78,7 @@ The demo page has three button phones (the parent, a neighbour and a niece) next
 | `src/db.ts` | SQLite schema. State lives here, so a restart never loses an escalation in progress. |
 | `public/` | Family dashboard, sign-up, and the demo phone simulator. |
 | `docs/superpowers/specs/` | Design notes and why we chose this idea. |
-| `docs/video/record.mjs` | Records the demo video (captions included) from a fresh mock and server. |
+| `docs/video/record.mjs` | Records the demo video from a fresh mock and server, then mixes in the narration from `docs/video/voice/`. |
 
 ## Open questions for Applink support
 
@@ -90,6 +90,6 @@ The demo page has three button phones (the parent, a neighbour and a niece) next
 ## Disclosure
 
 - Built during AppQuest 2.0 (December 2026).
-- AI tools used: Claude Code (Anthropic) helped with design review, code and documentation.
+- AI tools used: Claude Code (Anthropic) helped with design review, code and documentation. The demo video is narrated by an AI voice made with [ElevenLabs](https://elevenlabs.io).
 - We used Applink's official "Applink as a Skill" plugin as a reference and run its mock unmodified for local testing. It is not included in this repository.
 - Fonts: Hind Siliguri and VT323 (Google Fonts, SIL Open Font License).
