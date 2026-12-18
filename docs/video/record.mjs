@@ -129,7 +129,7 @@ try {
   await click(page, "#ph-shila [data-sms=join]", "Shila join", 2200);
 
   /* 4. Morning check-in, she is fine */
-  await caption(page, "Every morning Applink pushes one USSD question to her phone.");
+  await caption(page, "Every morning one question reaches her phone. Shown as USSD on Applink's test server; live, it goes by SMS until Applink's USSD upgrade.", 1500);
   await click(page, "#go", "send check-in", 2200);
   await caption(page, "She presses 1: “Bhalo achi”, I'm fine.");
   await click(page, '#ph-parent .keys button:text-is("1")', "key 1", 500);
@@ -163,7 +163,9 @@ try {
       window.scrollTo({ top: document.querySelector(".wire").offsetTop - 24, behavior: "smooth" });
     });
     await sleep(1500);
-    await caption(page, `${n} calls to Applink: ${ok} accepted, ${n - ok} rejected by Applink's validator. USSD, SMS + delivery reports, OTP, Subscription.`, 4200);
+    await caption(page, `${n} calls to Applink's validating mock: ${ok} accepted, ${n - ok} rejected. SMS + delivery reports, USSD, OTP, Subscription.`, 3800);
+    // True as of 18 Dec 2026: query-base with the approved app's credentials. No SMS had been sent to a real handset yet.
+    await caption(page, "On the real Applink: our app is approved, and our live API check returned S1000 Success.", 3000);
     await caption(page, "");
     await card(page, "Silence is the alarm.", "DailyNod on Applink · github.com/HippomasAKiB1/turtlers_appquest", 4500);
   }

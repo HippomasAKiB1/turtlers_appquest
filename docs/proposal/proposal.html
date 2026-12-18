@@ -63,11 +63,11 @@ kemon achen?
 
   <h2 style="font-size:12pt; margin:16mm 0 2mm">Team</h2>
   <table>
-    <tr><th style="width:42mm">Team name</th><td class="fill">[Team name]</td></tr>
-    <tr><th>Track</th><td class="fill">[Inter-University / Community &amp; Industry]</td></tr>
-    <tr><th>University / organisation</th><td class="fill">[Name]</td></tr>
-    <tr><th>Team Lead</th><td class="fill">[Name, email, phone]</td></tr>
-    <tr><th>Members</th><td class="fill">[Name, role] · [Name, role] · [Name, role]</td></tr>
+    <tr><th style="width:42mm">Team name</th><td>Turtlers</td></tr>
+    <tr><th>Track</th><td>Inter-University</td></tr>
+    <tr><th>University / organisation</th><td>American International University-Bangladesh</td></tr>
+    <tr><th>Team Lead</th><td>Akib Hasan Pyil, akibhasankp1245@gmail.com, +880 1318-488478</td></tr>
+    <tr><th>Members</th><td>Akib Hasan Pyil (Team Lead, development) · Jafir Islam Siam (team member)</td></tr>
     <tr><th>Code</th><td>github.com/HippomasAKiB1/turtlers_appquest</td></tr>
   </table>
   <footer><span>DailyNod · AppQuest 2.0</span><span>P1 · Project and team</span></footer>
@@ -89,7 +89,7 @@ kemon achen?
   <h3>Business in one line</h3>
   <p>Tk 2 a day on the parent's Banglalink line, paid in practice by children who already top up that line from Dhaka or abroad. It gives Banglalink a reason to keep the parent's SIM active and its balance topped up.</p>
   <h3>What exists today</h3>
-  <p>A working product on Applink's SMS, OTP and Subscription APIs, with USSD built and tested on Applink's mock, ready for when Applink's USSD upgrade is done. It includes web sign-up, a live family dashboard, the escalation engine, and unit and end-to-end tests that run on every push. Every request passes Applink's validating mock. The next step is Applink's production approval.</p>
+  <p>A working product built on Applink's SMS, OTP, Subscription and USSD APIs. It includes web sign-up, a live family dashboard, the escalation engine, and unit and end-to-end tests that run on every push. Every request passes Applink's validating mock. Our app is approved on Applink (APP_019323), and a live API check with its credentials returns <code>S1000</code>. Next comes the first test on real handsets. USSD runs on the mock until Applink finishes its USSD upgrade.</p>
   <footer><span>DailyNod · AppQuest 2.0</span><span>P2 · Executive summary</span></footer>
 </section>
 
@@ -136,7 +136,7 @@ kemon achen?
   </table>
   <h3>Design choices that matter</h3>
   <ul>
-    <li><b>Banglish, ASCII only</b> on handsets, because USSD and SMS on basic phones are most reliable in plain text. The dashboard can be in Bangla.</li>
+    <li><b>Banglish, ASCII only</b> on handsets, because USSD and SMS on basic phones are most reliable in plain text. A Bangla-script dashboard is on the roadmap.</li>
     <li><b>Ordered escalation, not a broadcast.</b> One person is asked at a time, so caregivers are not spammed, and responsibility is clear.</li>
     <li><b>Sign-up happens together.</b> The OTP goes to the parent's own phone and is entered with the parent present, never read out over a call.</li>
     <li><b>Early warning, not only alarms.</b> The dashboard spots patterns across the week, e.g. "Rokeya asked for medicine 2 times this week", so the family can act before it becomes an emergency.</li>
@@ -233,7 +233,7 @@ kemon achen?
   <div class="kicker">P8 · Blank Page</div>
   <h2>One morning, three phones</h2>
   <img class="shot" src="demo.png" alt="The DailyNod demo: the parent's phone, a neighbour's phone with an alert SMS, and the family dashboard showing an alert">
-  <p style="margin-top:5mm">This is the working product, not a mock-up. Amma pressed 3 ("unwell") on her button phone. Seconds later Rahim, two houses away, got an SMS, and her son's dashboard turned red. When Rahim replied <code>NOD OK</code>, the dashboard said "Rahim is checking on Rokeya." Every request shown at the bottom of the demo was validated by Applink's official mock.</p>
+  <p style="margin-top:5mm">This is the running app, talking to Applink's official mock. Amma pressed 3 ("unwell") on her button phone. Seconds later Rahim, two houses away, got an SMS, and her son's dashboard turned red. When Rahim replied <code>NOD OK</code>, the dashboard said "Rahim is checking on Rokeya." Every request shown at the bottom of the demo was validated by Applink's official mock.</p>
   <h3>Why we are confident in this idea</h3>
   <p>Before writing code, we compared four ideas against the AppQuest scorecard: DailyNod, a verified shop-credit ledger, a scam-number checker and a day-labour dispatcher. We dropped the ledger because digital baki books already exist and its first SMS would go to people who never opted in. The scam checker would launch with an empty database, and day-labour dispatch has close prior art. DailyNod needs only the parent and nearby caregivers on Banglalink, makes every message consented, and is built around the one thing a feature phone does better than an app: it reaches everyone.</p>
   <footer><span>DailyNod · AppQuest 2.0</span><span>P8 · Blank Page</span></footer>

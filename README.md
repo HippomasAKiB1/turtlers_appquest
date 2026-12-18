@@ -24,7 +24,16 @@ DailyNod: Rokeya Begum, kemon achen?
 
 The child, often working in Dhaka or abroad, sees it all live on a web dashboard, which also flags patterns early ("asked for medicine 2 times this week"). The parent needs no smartphone, no app and no internet.
 
-AppQuest 2.0 entry · Theme 2, Human Potential, Health & Society · Category 06, Accessibility, Assistive Tech & Inclusion.
+AppQuest 2.0 entry by team Turtlers (American International University-Bangladesh) · Theme 2, Human Potential, Health & Society · Category 06, Accessibility, Assistive Tech & Inclusion.
+
+[Proposal (PDF)](docs/proposal/DailyNod-Proposal.pdf) · [Demo video (90 s)](docs/video/dailynod-demo.mp4)
+
+## Status (18 December 2026)
+
+- **Approved on Applink** as `APP_019323`: SMS (shortcode 21213, keyword `nod`) and Subscription with OTP (Tk 2 per day).
+- **Live API check:** `/subscription/query-base` with the approved app's credentials returns `S1000 Success`.
+- **Full story tested on Applink's official mock:** sign-up, joins, check-in, alerts, delivery reports and stop. The demo video shows this run.
+- **Not done yet:** a test on real handsets. USSD stays on the mock until Applink finishes its upgrade.
 
 ## How it uses Applink
 
@@ -77,7 +86,6 @@ The demo page has three button phones (the parent, a neighbour and a niece) next
 - Does the parent pay anything to text `NOD 1` to 21213 (mobile-originated traffic charging is off)?
 - Can MT SMS reach caregivers who messaged our shortcode but are not paying subscribers?
 - Which source IPs do callbacks come from (for `APPLINK_CALLBACK_IPS`)?
-- Is number masking on for our app? Caregiver codes work either way, but it changes how numbers appear on the dashboard.
 
 ## Disclosure
 
